@@ -252,6 +252,19 @@
     "funny": 7
    },
    "lesson": "第四格用Yori的視線串起感應器、人群和空電梯，讓笑點免解說。"
+  },
+  {
+   "day": 119,
+   "gag_type": "優理一句點破",
+   "score": 5,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 2,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "下次先算總杯數乘五元是否大於外送費，再寫優理那句點破。"
   }
  ]
 }
