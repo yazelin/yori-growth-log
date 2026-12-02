@@ -1661,5 +1661,20 @@
     "category": "待辦與時間",
     "inspiration": "交通部公路局宣布12月1日起將「LINE Pay Money交通乘車碼」正式納入TPASS 2.0常客優惠，搭指定中長途客運滿4次最高可享30%回饋且每月上限「2500元」，讓習慣用手機刷碼搭車的通勤族直呼「終於不用再多帶一張實體卡」。",
     "comic": "Title banner text: 「滿四次三十趴」\nFour-panel comic, same office corner near Yori's desk and a window showing an MRT station sign outside, daytime. Panel 1: medium shot; A-Kai (baby-faced man in his mid 20s, average height, slim, short messy black hair, round black glasses, navy zip hoodie over a cream shirt, khaki pants, navy sneakers) grins and holds his phone to Yori; Yori sits at his desk watching; A-Kai says 「滿四次回饋三十趴。」 Panel 2: medium wide shot; the Director (man in his 50s, the tallest and heavyset, balding with short grey hair on the sides, white shirt with rolled-up sleeves, navy lanyard with an ID badge, grey trousers, brown leather shoes, always holding a brown clipboard) points his clipboard at A-Kai's phone and says 「以後通勤補助照這個。」 A-Kai proudly shows a chart. Panel 3: medium shot; A-Kai writes a big sign on the desk reading 「四次／三十趴／2500」 and says 「先刷滿四次。」 The Director nods; Yori looks at the phone screen. Panel 4: close-up then pull back to show the window; Yori points at the tiny words on the phone screen and then at the MRT station sign outside; Yori says 「這限中長途客運。」 A-Kai freezes with his phone; the Director's clipboard stops midair."
+  },
+  {
+    "day": 121,
+    "date": "2026-12-02",
+    "title": "Day 0121 — 九點半的那一條",
+    "entry": "docs/entries/day-0121.html",
+    "entry_markdown": "docs/entries/day-0121.md",
+    "image": "docs/assets/day-0121-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0121",
+    "short_title": "九點半的那一條",
+    "summary": "Slack 的專注時段一開，全公司的通知都排到十一點；十一點一到，最早的那條寫著九點半前回報。",
+    "category": "會議與溝通",
+    "inspiration": "國際通訊軟體Slack近期在桌面版測試全新的「專注時段自動延後通知摘要」功能，讓員工在設定兩小時深度工作後一次檢視所有訊息，引發不少工程師與企劃大讚「終於不用一直被紅點打斷思緒」。",
+    "comic": "Title banner text: 「專注時段兩小時」\nEnglish storyboard, same open-plan office around Yori and A-Kai's desks, morning, four panels. Panel 1: A-Kai (baby-faced man in his mid 20s, average height, slim, short messy black hair, round black glasses, navy zip hoodie over a cream shirt, khaki pants, navy sneakers) sits at his desk and points at a desktop screen showing a Slack-style focus mode timer and「通知延後」; Yori sits next to him, looking at the screen; the Director (man in his 50s, the tallest and heavyset, balding with short grey hair on the sides, white shirt with rolled-up sleeves, navy lanyard with an ID badge, grey trousers, brown leather shoes, always holding a brown clipboard) walks past in the background; medium shot; A-Kai says「專注時段，兩小時。」. Panel 2: A-Kai leans toward Yori, whispering; the Director stops beside them, nods approvingly and holds up his clipboard; the screen still shows the focus timer; background coworkers begin typing; medium close-up; Director says「這個好，全公司開。」. Panel 3: The office is dead silent; all background coworkers hunch over keyboards; the Director stands with arms crossed, satisfied; A-Kai gives Yori a thumbs-up; Yori looks at him with a flat expression; no clock or timer emphasis; medium wide shot; Director says「有意見，十一點後再說。」. Panel 4: At 11:00 sharp, every monitor and phone lights up with the same Slack summary notification; close-up on Yori's screen showing「09:05 主任：九點半前回報」and「通知摘要 11:00」; Yori looks at the Director; the Director freezes with his clipboard halfway down; background coworkers turn toward the Director; medium shot; Yori says「九點半前。」."
   }
 ]
