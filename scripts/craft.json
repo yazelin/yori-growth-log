@@ -35,6 +35,19 @@
     "funny": 7
    },
    "lesson": "第四格只留一眼可讀的通知和一句短反應，不要靠兩行小字。"
+  },
+  {
+   "day": 122,
+   "gag_type": "情境本身荒謬",
+   "score": 6,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 3,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "把三、四格改成幾分鐘內同一件事，讓Yori點破。"
   }
  ]
 }
