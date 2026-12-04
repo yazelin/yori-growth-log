@@ -48,6 +48,19 @@
     "funny": 7
    },
    "lesson": "把三、四格改成幾分鐘內同一件事，讓Yori點破。"
+  },
+  {
+   "day": 123,
+   "gag_type": "拉遠揭露",
+   "score": 6,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "下次先鎖定同一間辦公室，再開始鋪陳溫度。"
   }
  ]
 }
