@@ -61,6 +61,19 @@
     "funny": 7
    },
    "lesson": "下次先鎖定同一間辦公室，再開始鋪陳溫度。"
+  },
+  {
+   "day": 124,
+   "gag_type": "優理巧妙解決",
+   "score": 6,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第四格刪掉解釋句，只留阿凱咬下去的表情反應。"
   }
  ]
 }
