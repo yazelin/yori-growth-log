@@ -71,7 +71,7 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 5. 產出 md＋html＋更新 index 與三份 JSON 鏡像，直接 commit。圖一律存 webp（q85），站上不放 PNG。任何一步失敗整篇不發，隔天再來。
 
 題材偏好（`scripts/topic_prefs.json`，2026-12-06 起）：Yori 的社群帳號（另一個私人 repo 裡的程式）每天台北 20:00
-整理最近七天讀者留言提到的題材（`inspirations`，去掉帳號名，每則 60 字內、最多十則），週日另外看這週的讚與留言，
+把最近七天的讀者留言改寫成匿名的漫畫題材（`inspirations`，不放留言原文與帳號，每則 60 字內、最多十則），週日另外看這週的讚與留言，
 改 `prefer`（想多畫）、`avoid`（先不畫）與 `next_week`（這週想試什麼）。它用分支 `yori/prefs-<YYYYMMDD>` 開 PR，
 `.github/workflows/prefs-automerge.yml` 確認只改這一個檔、`scripts/check_prefs.py` 規格檢查通過（只能有五個鍵、
 各欄位長度上限、任何欄位不能有 @）才 squash 合併，不符就在 PR 留言說明。寫四格時把偏好放進提示，
