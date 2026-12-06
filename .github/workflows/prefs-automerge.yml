@@ -1,0 +1,65 @@
+name: 題材設定檔自動合併
+
+# Yori（yori-agent 的 prefs-pr）每天開 yori/prefs-<YYYYMMDD> 分支的 PR，只改 scripts/topic_prefs.json。
+# 分支名對、只改那一個檔、check_prefs.py 通過才 squash 合併；任一條不符就在 PR 留言說明、不合併。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prefs-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    if: startsWith(github.head_ref, 'yori/prefs-')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: 只能改 scripts/topic_prefs.json
+        run: |
+          changed=$(git diff --name-only origin/main...HEAD)
+          echo "改動的檔案：$changed"
+          if [ "$changed" != "scripts/topic_prefs.json" ]; then
+            { echo "這個 PR 改到 scripts/topic_prefs.json 以外的檔案，不自動合併。改動的檔案："; echo; echo '```'; echo "$changed"; echo '```'; } > "$RUNNER_TEMP/reason.md"
+            exit 1
+          fi
+
+      - name: 規格檢查
+        run: |
+          if ! python3 scripts/check_prefs.py scripts/topic_prefs.json > "$RUNNER_TEMP/check.log" 2>&1; then
+            { echo "scripts/topic_prefs.json 沒過 check_prefs.py，不自動合併："; echo; echo '```'; cat "$RUNNER_TEMP/check.log"; echo '```'; } > "$RUNNER_TEMP/reason.md"
+            cat "$RUNNER_TEMP/check.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/check.log"
+
+      - name: 合併
+        run: |
+          if ! gh pr merge "$PR" --squash --delete-branch --match-head-commit "${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/merge.log" 2>&1; then
+            { echo "檢查都過了，但合併失敗："; echo; echo '```'; cat "$RUNNER_TEMP/merge.log"; echo '```'; } > "$RUNNER_TEMP/reason.md"
+            cat "$RUNNER_TEMP/merge.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/merge.log"
+
+      - name: 沒合併，留言說明
+        if: failure()
+        run: |
+          [ -s "$RUNNER_TEMP/reason.md" ] || echo "自動合併的步驟出錯，請看這次執行的紀錄。" > "$RUNNER_TEMP/reason.md"
+          echo >> "$RUNNER_TEMP/reason.md"
+          echo "這次執行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/reason.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/reason.md"
+          exit 1

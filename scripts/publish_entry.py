@@ -23,6 +23,7 @@ import base64, datetime, io, json, os, re, sys, time, urllib.request, zoneinfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voice_gate
 import gag_gate
+import check_prefs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENTRY_FIELDS = ["short_title", "summary", "body_md", "image_prompt", "alt"]
@@ -52,6 +53,35 @@ def load_entries():
 CRAFT_PATH = os.path.join(ROOT, "scripts", "craft.json")
 GAG_ROUNDS = 4
 GAG_TYPES = ["期待落空", "優理一句點破", "情境本身荒謬", "優理巧妙解決", "拉遠揭露"]
+
+# 題材偏好（2026-12-06）：Yori 的社群帳號每天整理讀者留言、週日看成績，開 PR 改 scripts/topic_prefs.json
+# （prefs-automerge.yml 過了 check_prefs.py 才合併）。寫四格時當參考；檔案不在或不合規格就照舊寫。
+PREFS_PATH = os.path.join(ROOT, "scripts", "topic_prefs.json")
+
+def load_prefs(path=PREFS_PATH):
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+    except FileNotFoundError:
+        print("沒有題材設定檔，照舊寫", file=sys.stderr)
+        return None
+    except ValueError as e:
+        print(f"題材設定檔讀不懂，照舊寫：{e}", file=sys.stderr)
+        return None
+    errs = check_prefs.check(d)
+    if errs:
+        print(f"題材設定檔不合規格，照舊寫：{'；'.join(errs)}", file=sys.stderr)
+        return None
+    return d
+
+def prefs_block(prefs):
+    if not prefs:
+        return ""
+    lines = [f"語氣：{prefs['tone']}" if prefs["tone"] else "",
+             f"想多畫：{'、'.join(prefs['prefer'])}" if prefs["prefer"] else "",
+             f"先不畫：{'、'.join(prefs['avoid'])}" if prefs["avoid"] else "",
+             f"這週想試：{prefs['next_week']}" if prefs["next_week"] else ""]
+    lines = [x for x in lines if x]
+    return ("## Yori 的題材偏好（看讀者反應整理的，挑題材和定語氣時參考）\n" + "\n".join(lines)) if lines else ""
 
 def load_craft():
     try:
@@ -248,15 +278,28 @@ def cast_block():
     return ("## 辦公室的同事（每則從這幾位挑一到兩位，照他們的個性演；其他人當背景路人）\n" + "\n".join(lines)
             + "\n同事第一次出現在分鏡時，在名字後面用括號寫上他的外貌（照上面的英文原樣寫），之後只寫名字。")
 
-def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=()):
-    """先產四格劇本（三個候選、依 GAG_RULES 自評挑一個），再過四格閘門。回傳 dict：category, inspiration, banner, image_prompt。"""
-    if news:
+def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), prefs=None):
+    """先產四格劇本（三個候選、依 GAG_RULES 自評挑一個），再過四格閘門。回傳 dict：category, inspiration, banner, image_prompt。
+    prefs 是 load_prefs() 的結果：偏好放進提示，inspirations（讀者想看的題材）當新聞以外的第二個靈感來源。"""
+    ideas = (prefs or {}).get("inspirations") or []
+    if news and ideas:
+        source = ("## 今天的靈感（從下面兩組挑一則：一則新聞或一則讀者想看的題材，轉成上班族日常的一個小場面，用它的一個具體細節）\n"
+                  "### 今天的新聞\n" + "\n".join(f"- {n}" for n in news)
+                  + "\n### 讀者想看的題材\n" + "\n".join(f"- {n}" for n in ideas))
+    elif news:
         source = ("## 今天的新聞（挑一則當靈感，轉成上班族日常的一個小場面，用新聞裡的一個具體細節）\n"
                   + "\n".join(f"- {n}" for n in news))
+    elif ideas:
+        source = ("## 讀者想看的題材（挑一則當靈感，轉成上班族日常的一個小場面，用它的一個具體細節）\n"
+                  + "\n".join(f"- {n}" for n in ideas))
     else:
         source = "今天沒有新聞，從上班族日常自己找一個小場面。"
+    picked = ("選中的那則新聞或讀者題材原文（原樣複製）" if news and ideas
+              else "選中的那則新聞原文（原樣複製）" if news
+              else "選中的那則讀者題材原文（原樣複製）" if ideas else "空字串")
     prompt = f"""你是四格漫畫編劇。主角優理（Yori）是個在辦公室上班的小學徒，細心、觀察敏銳、說話直白，常常是辦公室裡第一個看出荒謬的人。
 {source}
+{prefs_block(prefs)}
 題材分類只能從這幾個選：{'、'.join(allowed)}
 {cast_block()}
 最近十四天的標題（今天找一個新題材）：
@@ -273,7 +316,7 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=()):
 {{"candidates": ["版本一的一句話大綱", "版本二", "版本三"],
   "pick_reason": "為什麼選這個（一句話，說明遮住第四格猜不到結局）",
   "category": "分類",
-  "inspiration": "{'選中的那則新聞原文（原樣複製）' if news else '空字串'}",
+  "inspiration": "{picked}",
   "banner": "標題橫幅（八字內，像第一格的一句話，結局留給第四格）",
   "image_prompt": "英文分鏡，依序 Panel 1 到 Panel 4：每格寫場景、角色動作與表情、鏡頭（特寫、中景、拉遠），對白用繁體中文寫在「」裡，每格最多一句、二十字內；第四格可以沒有對白。四格同一個場景。"}}"""
     ok = lambda c: c.get("image_prompt", "").count("Panel") >= 4 and c.get("banner", "").strip()
@@ -329,9 +372,9 @@ def auto_write(entries):
     if datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Taipei")).day == 1:   # 每月 1 號把審稿心得折成原則
         craft = fold_craft(craft)
     recent_gags = [n.get("gag_type") for n in craft["notes"][-3:] if n.get("gag_type")]
-    comic = write_comic(news, allowed, recent_titles, craft, recent_gags)
+    comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=load_prefs())
     comic_block = ("## 今天的四格（已經定稿，日記照它的劇情與對白寫）\n"
-                   + (f"靈感新聞：{comic['inspiration']}\n" if comic.get("inspiration") else "")
+                   + (f"靈感：{comic['inspiration']}\n" if comic.get("inspiration") else "")
                    + comic["image_prompt"])
     task = (f"寫 Day {day:04d} 的日記，主角作品是上面那則已定稿的四格。"
             "日記講的是今天這個場面：優理看到什麼、怎麼想、做了什麼。"
