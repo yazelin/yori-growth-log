@@ -70,13 +70,15 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
    角色錨＋畫風錨）。
 5. 產出 md＋html＋更新 index 與三份 JSON 鏡像，直接 commit。圖一律存 webp（q85），站上不放 PNG。任何一步失敗整篇不發，隔天再來。
 
+網路呼叫的退避重試（`scripts/net_retry.py`，2026-12-07 起）：寫稿、兩道閘門的審稿、產圖送單與查進度，碰到 429、5xx、連不上，先等 20、40、80、160 秒（有 Retry-After 取較大者，最多 300 秒）再打同一個服務；整支程式最多花 20 分鐘在等待。寫稿在 llmshare 重試完還是不行，才改走 gemini-web。起因是 12-07 llmshare 連續 429 約三分鐘，舊程式立刻換備用、審稿失敗直接算退稿，三輪語氣閘門全被吃掉。
+
 題材偏好（`scripts/topic_prefs.json`，2026-12-06 起）：Yori 的社群帳號（另一個私人 repo 裡的程式）每天台北 20:00
 把最近七天的讀者留言改寫成匿名的漫畫題材（`inspirations`，不放留言原文與帳號，每則 60 字內、最多十則），週日另外看這週的讚與留言，
 改 `prefer`（想多畫）、`avoid`（先不畫）與 `next_week`（這週想試什麼）。它用分支 `yori/prefs-<YYYYMMDD>` 開 PR，
 `.github/workflows/prefs-automerge.yml` 確認只改這一個檔、`scripts/check_prefs.py` 規格檢查通過（只能有五個鍵、
 各欄位長度上限、任何欄位不能有 @）才 squash 合併，不符就在 PR 留言說明。寫四格時把偏好放進提示，
 `inspirations` 當新聞以外的第二個靈感來源（一則新聞或一則讀者題材挑一個）；檔案不在或不合規格就照舊寫。
-測試：`python3 -m unittest tests.test_prefs`。
+測試：`python3 -m unittest tests.test_prefs tests.test_net_retry`。
 
 管線只會改上面列的檔。`about.html`、`experiments/radar-v0.html` 不會被更新，所以這兩頁只寫不會變的事（不寫「目前第幾天」「最新一篇」），導覽列也不放指向某一篇的 Latest 連結，最新日記一律看 index。
 

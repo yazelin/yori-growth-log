@@ -23,6 +23,7 @@ import base64, datetime, io, json, os, re, sys, time, urllib.request, zoneinfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voice_gate
 import gag_gate
+from net_retry import load_json, urlopen_retry
 import check_prefs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -160,7 +161,7 @@ def md2html(md):
     return "\n".join(out)
 
 # ---------- llmshare 寫稿（OpenAI 協議） ----------
-def gemini_text(prompt):  # 名字留著少動呼叫端；平常走 llmshare，出錯改走 .11 的 gemini-web
+def gemini_text(prompt):  # 名字留著少動呼叫端；平常走 llmshare（429、5xx 先退避重試），重試完還是不行才改走 .11 的 gemini-web
     try:
         return llmshare_text(prompt)
     except Exception as e:
@@ -175,7 +176,7 @@ def gemini_web_text(prompt):
         f"{GEMINI_WEB_BASE}/v1beta/models/gemini-2.5-flash:generateContent",
         json.dumps(body).encode(),
         {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-    d = json.load(urllib.request.urlopen(req, timeout=300))
+    d = load_json(req, 300, label="gemini-web 寫稿")
     return "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"])
 
 def llmshare_text(prompt):
@@ -185,7 +186,7 @@ def llmshare_text(prompt):
     req = urllib.request.Request(LLM_BASE + "/chat/completions",
         json.dumps(body).encode(),
         {"Content-Type": "application/json", "Authorization": "Bearer " + key})
-    r = json.load(urllib.request.urlopen(req, timeout=300))
+    r = load_json(req, 300, label="llmshare 寫稿")
     return r["choices"][0]["message"]["content"]
 
 def fetch_news(recent_news):
@@ -487,12 +488,12 @@ def gen_image(prompt, out_path):
             "reference_images_base64": refs}
     H = {"Content-Type": "application/json", "Authorization": "Bearer " + key}
     req = urllib.request.Request(IMG_BASE + "/v1/images/jobs", json.dumps(body).encode(), H)
-    job = json.load(urllib.request.urlopen(req, timeout=120))
+    job = load_json(req, 120, label="產圖送單")
     jid = job.get("id") or job.get("request_id")
     for _ in range(40):  # 最多等 20 分鐘
         time.sleep(30)
-        r = json.load(urllib.request.urlopen(
-            urllib.request.Request(f"{IMG_BASE}/v1/images/jobs/{jid}", headers=H), timeout=60))
+        r = load_json(urllib.request.Request(f"{IMG_BASE}/v1/images/jobs/{jid}", headers=H), 60,
+                      label="產圖查進度")
         st = r.get("status")
         if st == "succeeded":
             imgs = r.get("images") or r.get("data") or []
@@ -502,7 +503,7 @@ def gen_image(prompt, out_path):
             else:
                 url = imgs[0]["url"]
                 if url.startswith("/"): url = IMG_BASE + url
-                raw = urllib.request.urlopen(url, timeout=120).read()
+                raw = urlopen_retry(url, 120, label="下載圖").read()
             _save_webp(raw, out_path)
             return
         if st in ("failed", "error"):
