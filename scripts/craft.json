@@ -74,6 +74,19 @@
     "funny": 7
    },
    "lesson": "第四格刪掉解釋句，只留阿凱咬下去的表情反應。"
+  },
+  {
+   "day": 125,
+   "gag_type": "優理一句點破",
+   "score": 6,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 6
+   },
+   "lesson": "寫對白前先小聲唸一遍，不像同事會說的就改掉。"
   }
  ]
 }
