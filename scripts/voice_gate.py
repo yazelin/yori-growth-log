@@ -16,6 +16,7 @@
 審稿人：llmshare 的 deepseek-v4.1-flash:1017（金鑰 LLMSHARE_API_KEY）。llmshare 只准用這一個模型，換別的要先問作者。
 """
 import json, os, re, sys, time, urllib.request
+from net_retry import load_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES_PATH = os.path.join(ROOT, "scripts", "voice_rules.json")
@@ -150,7 +151,7 @@ def _llmshare(prompt):
     body = {"model": LLMSHARE_MODEL, "temperature": 0, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(LLM_BASE + "/chat/completions", json.dumps(body).encode(),
         {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["LLMSHARE_API_KEY"]})
-    return json.load(urllib.request.urlopen(req, timeout=300))["choices"][0]["message"]["content"]
+    return load_json(req, 300, label="llmshare 審稿")["choices"][0]["message"]["content"]
 
 
 def _gemini_web(prompt):
@@ -158,7 +159,7 @@ def _gemini_web(prompt):
     req = urllib.request.Request(f"{GEMINI_WEB_BASE}/v1beta/models/gemini-2.5-flash:generateContent",
         json.dumps(body).encode(),
         {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-    d = json.load(urllib.request.urlopen(req, timeout=300))
+    d = load_json(req, 300, label="gemini-web 審稿")
     return "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"])
 
 

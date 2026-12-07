@@ -17,6 +17,7 @@
   python3 scripts/gag_gate.py --text script.txt  # 量一份分鏡
 """
 import json, os, re, sys, time, urllib.request
+from net_retry import load_json
 
 LLM_BASE = "https://llm-share.duotify.com/v1"
 MODEL = "deepseek-v4.1-flash:1017"   # llmshare 只用這一個模型
@@ -28,7 +29,7 @@ def _ask(prompt, temp):
     body = {"model": MODEL, "temperature": temp, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(LLM_BASE + "/chat/completions", json.dumps(body).encode(),
         {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["LLMSHARE_API_KEY"]})
-    raw = json.load(urllib.request.urlopen(req, timeout=300))["choices"][0]["message"]["content"]
+    raw = load_json(req, 300, label="四格閘門")["choices"][0]["message"]["content"]
     return json.loads(raw[raw.index("{"):raw.rindex("}") + 1], strict=False)
 
 
