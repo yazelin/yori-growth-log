@@ -87,6 +87,19 @@
     "funny": 6
    },
    "lesson": "寫對白前先小聲唸一遍，不像同事會說的就改掉。"
+  },
+  {
+   "day": 126,
+   "gag_type": "優理一句點破",
+   "score": 6,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 3,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第二格明講加一是在團購加濕器，第四格每格都畫出小盆栽噴鏡頭。"
   }
  ]
 }
