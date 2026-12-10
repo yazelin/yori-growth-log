@@ -78,7 +78,12 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 `.github/workflows/prefs-automerge.yml` 確認只改這一個檔、`scripts/check_prefs.py` 規格檢查通過（只能有五個鍵、
 各欄位長度上限、任何欄位不能有 @）才 squash 合併，不符就在 PR 留言說明。寫四格時把偏好放進提示，
 `inspirations` 當新聞以外的第二個靈感來源（一則新聞或一則讀者題材挑一個）；檔案不在或不合規格就照舊寫。
-測試：`python3 -m unittest tests.test_prefs tests.test_net_retry`。
+題材單（`pick`，2026-12-10 起，選填）：Yori 每晚 20:00 看完前幾篇的讚與留言數、產線的手藝筆記和他自己的經驗後，
+寫一張「明天想畫什麼」：`idea`（題材，60 字內）、`why`（為什麼，100 字內）、`try`（想試的手法，60 字內）、`written`（台北日期）。
+`publish_entry.py` 在 `written` 是台北今天或昨天、而且還沒有哪一篇的 `pick` 等於這個 `idea` 時，當天不看新聞，
+三個四格候選都從這張題材單出發，四格閘門照常；entries.json 記下這篇照哪一張題材單畫（`pick`），Yori 隔晚檢討用。
+沒有可用的題材單就照舊（新聞或讀者題材）。`check_prefs.py` 也檢查這個鍵。
+測試：`python3 -m unittest tests.test_prefs tests.test_net_retry tests.test_pick`。
 
 管線只會改上面列的檔。`about.html`、`experiments/radar-v0.html` 不會被更新，所以這兩頁只寫不會變的事（不寫「目前第幾天」「最新一篇」），導覽列也不放指向某一篇的 Latest 連結，最新日記一律看 index。
 

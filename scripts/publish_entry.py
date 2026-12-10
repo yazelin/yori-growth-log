@@ -74,6 +74,21 @@ def load_prefs(path=PREFS_PATH):
         return None
     return d
 
+def usable_pick(prefs, entries, today=None):
+    """Yori 的題材單（2026-12-10 起）：今天或昨天（台北）寫的、而且還沒有哪一篇用過同一個 idea，才當今天的主題材。"""
+    p = (prefs or {}).get("pick")
+    if not isinstance(p, dict) or not str(p.get("idea", "")).strip():
+        return None
+    today = today or taipei_today()
+    yday = (datetime.date.fromisoformat(today) - datetime.timedelta(days=1)).isoformat()
+    if p.get("written") not in (today, yday):
+        print(f"題材單是 {p.get('written')} 寫的，太舊不用", file=sys.stderr)
+        return None
+    if any(e.get("pick") == p["idea"] for e in entries):
+        print("題材單已經畫過了，今天照舊找題材", file=sys.stderr)
+        return None
+    return p
+
 def prefs_block(prefs):
     if not prefs:
         return ""
@@ -279,11 +294,16 @@ def cast_block():
     return ("## 辦公室的同事（每則從這幾位挑一到兩位，照他們的個性演；其他人當背景路人）\n" + "\n".join(lines)
             + "\n同事第一次出現在分鏡時，在名字後面用括號寫上他的外貌（照上面的英文原樣寫），之後只寫名字。")
 
-def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), prefs=None):
+def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), prefs=None, pick=None):
     """先產四格劇本（三個候選、依 GAG_RULES 自評挑一個），再過四格閘門。回傳 dict：category, inspiration, banner, image_prompt。
     prefs 是 load_prefs() 的結果：偏好放進提示，inspirations（讀者想看的題材）當新聞以外的第二個靈感來源。"""
     ideas = (prefs or {}).get("inspirations") or []
-    if news and ideas:
+    if pick:
+        source = ("## 今天的題材（優理自己選的：看過前幾篇的反應和手藝筆記後，決定今天畫這個。三個候選都從這個題材出發）\n"
+                  f"- 題材：{pick['idea']}\n"
+                  + (f"- 想試的手法：{pick['try']}\n" if pick.get("try") else "")
+                  + (f"- 為什麼想畫：{pick['why']}\n" if pick.get("why") else ""))
+    elif news and ideas:
         source = ("## 今天的靈感（從下面兩組挑一則：一則新聞或一則讀者想看的題材，轉成上班族日常的一個小場面，用它的一個具體細節）\n"
                   "### 今天的新聞\n" + "\n".join(f"- {n}" for n in news)
                   + "\n### 讀者想看的題材\n" + "\n".join(f"- {n}" for n in ideas))
@@ -295,7 +315,8 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
                   + "\n".join(f"- {n}" for n in ideas))
     else:
         source = "今天沒有新聞，從上班族日常自己找一個小場面。"
-    picked = ("選中的那則新聞或讀者題材原文（原樣複製）" if news and ideas
+    picked = ("題材原文（原樣複製上面「題材：」後面那句）" if pick
+              else "選中的那則新聞或讀者題材原文（原樣複製）" if news and ideas
               else "選中的那則新聞原文（原樣複製）" if news
               else "選中的那則讀者題材原文（原樣複製）" if ideas else "空字串")
     prompt = f"""你是四格漫畫編劇。主角優理（Yori）是個在辦公室上班的小學徒，細心、觀察敏銳、說話直白，常常是辦公室裡第一個看出荒謬的人。
@@ -354,6 +375,9 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
         c["category"] = allowed[0]
     c["banner"] = fix_punct(c["banner"])
     c["image_prompt"] = f"Title banner text: 「{c['banner']}」\n" + c["image_prompt"]
+    if pick:
+        c["pick"] = pick["idea"]
+        c["inspiration"] = pick["idea"]
     return c
 
 def auto_write(entries):
@@ -366,14 +390,18 @@ def auto_write(entries):
     day = entries[-1]["day"] + 1
     recent_titles = "\n".join(f"- {e['label']}：{e['short_title']}" for e in entries[-14:])
     used = [e.get("inspiration") for e in entries if e.get("inspiration")]
-    news = fetch_news(used)
+    prefs = load_prefs()
+    pick = usable_pick(prefs, entries)
+    news = [] if pick else fetch_news(used)   # 照題材單畫的日子不看新聞
     cooling = [c for c in (e.get("category") for e in entries[-COOLDOWN:]) if c]
     allowed = [c for c in CATEGORIES if c not in cooling]
     craft = load_craft()
     if datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Taipei")).day == 1:   # 每月 1 號把審稿心得折成原則
         craft = fold_craft(craft)
     recent_gags = [n.get("gag_type") for n in craft["notes"][-3:] if n.get("gag_type")]
-    comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=load_prefs())
+    if pick:
+        print(f"今天照優理的題材單畫：{pick['idea']}", file=sys.stderr)
+    comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=prefs, pick=pick)
     comic_block = ("## 今天的四格（已經定稿，日記照它的劇情與對白寫）\n"
                    + (f"靈感：{comic['inspiration']}\n" if comic.get("inspiration") else "")
                    + comic["image_prompt"])
@@ -418,7 +446,7 @@ Day 0034 起你搬到雲上住，日記由你自己每天寫。每篇日記的�
                 raw = re.sub(r"^```json\s*|\s*```$", "", gemini_text(p).strip())
                 d = json.loads(raw, strict=False)
                 d.update(category=comic["category"], inspiration=comic.get("inspiration", ""),
-                         image_prompt=comic["image_prompt"])
+                         image_prompt=comic["image_prompt"], pick=comic.get("pick", ""))
                 assert all(k in d and str(d[k]).strip() for k in ENTRY_FIELDS)
                 assert "## 今日作品" in d["body_md"]
                 return fix_entry(d)
@@ -595,7 +623,8 @@ def publish(d, image_path=None):
                     "status": "cloud-auto", "label": label,
                     "short_title": d["short_title"], "summary": d["summary"],
                     "category": d.get("category", ""), "inspiration": d.get("inspiration", ""),
-                    "comic": d.get("image_prompt", "")})  # 存劇本，日後才能回頭分析哪篇笑點沒成立
+                    "comic": d.get("image_prompt", ""),   # 存劇本，日後才能回頭分析哪篇笑點沒成立
+                    "pick": d.get("pick", "")})           # 照 Yori 的哪張題材單畫的（沒有就空字串），他隔天檢討用
     blob = json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
     for p in ("docs/entries.json", "docs/manifest.json", "manifest.json"):
         open(os.path.join(ROOT, p), "w").write(blob)
