@@ -113,6 +113,19 @@
     "funny": 7
    },
    "lesson": "第三格先讓麵包壓到快爆，第四格才爆漿，表情收尾。"
+  },
+  {
+   "day": 128,
+   "gag_type": "拉遠揭露",
+   "score": 7,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 3,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第四格讓優理用一句話點破手畫表情符號的荒謬"
   }
  ]
 }
