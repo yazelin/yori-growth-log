@@ -559,6 +559,21 @@ def dry_run(d):
         gen_image(d["image_prompt"], os.path.join(out, "comic.webp"))
     print(json.dumps(d, ensure_ascii=False, indent=1))
 
+def update_index(idx, d, label, slug, date, img_name):
+    """首頁（docs/index.html）換成新的一篇：hero 圖換圖、新卡插在 <div class="grid"> 最前面。
+    首頁的標題、連結、篇數由頁面 JS 從第一張卡與 entries.json 讀，這裡不用改文字。
+    找不到兩個錨點任一個就丟錯，整篇不發（2026-12-10 首頁改版後加的檢查）。"""
+    idx, n = re.subn(r'(<figure class="hero-card"><img src=")assets/[^"]+(")',
+                     rf"\g<1>assets/{img_name}\g<2>", idx, count=1)
+    if n != 1 or '<div class="grid">' not in idx:
+        raise RuntimeError("docs/index.html 找不到 hero-card 圖或 <div class=\"grid\">，首頁結構改過要同步改 update_index")
+    cat = d.get("category") or ""
+    card = (f'<article class="card" data-date="{date}" data-cat="{cat}"><img src="assets/thumbs/{img_name}" loading="lazy" decoding="async" width="480" height="480" alt="{label} visual diary">'
+            f'<div class="card-body"><div class="day">{label} · {date} · {cat}</div>'
+            f'<h3>{d["short_title"]}</h3><p>{d["summary"]}</p>'
+            f'<a class="read" href="entries/{slug}.html">讀這一天 →</a></div></article>')
+    return idx.replace('<div class="grid">', '<div class="grid">' + card, 1)
+
 def publish(d, image_path=None):
     entries = load_entries()
     day = entries[-1]["day"] + 1
@@ -569,6 +584,10 @@ def publish(d, image_path=None):
     slug = f"day-{day:04d}"
     img_name = f"{slug}-yori-growth-log.webp"
     img_path = os.path.join(ROOT, "docs", "assets", img_name)
+
+    # 0) 首頁先在記憶體裡改好：錨點對不上就在動任何檔之前停下
+    idx_file = os.path.join(ROOT, "docs", "index.html")
+    idx = update_index(open(idx_file).read(), d, label, slug, date, img_name)
 
     # 1) 圖先到位（失敗就整篇不發）
     if image_path:
@@ -601,18 +620,7 @@ def publish(d, image_path=None):
                     f'<a href="{slug}.html">newer: {label} →</a>', 1)
     open(prev_file, "w").write(ph)
 
-    # 5) index：hero 圖、badge 範圍、插新卡
-    idx_file = os.path.join(ROOT, "docs", "index.html")
-    idx = open(idx_file).read()
-    idx = re.sub(r'(<figure class="hero-card"><img src=")assets/[^"]+(")',
-                 rf"\g<1>assets/{img_name}\g<2>", idx, count=1)
-    idx = re.sub(r'Day 0000–\d{4}[^<]*', f'Day 0000–{day:04d} entries', idx, count=1)
-    cat = d.get("category") or ""
-    card = (f'<article class="card" data-date="{date}" data-cat="{cat}"><img src="assets/thumbs/{img_name}" loading="lazy" decoding="async" width="480" height="480" alt="{label} visual diary">'
-            f'<div class="card-body"><div class="day">{label} · {date} · {cat}</div>'
-            f'<h3>{d["short_title"]}</h3><p>{d["summary"]}</p>'
-            f'<a class="read" href="entries/{slug}.html">讀這一天 →</a></div></article>')
-    idx = idx.replace('<div class="grid">', '<div class="grid">' + card, 1)
+    # 5) index：寫入第 0 步改好的首頁（hero 圖換成這一篇、新卡插在列表最前面）
     open(idx_file, "w").write(idx)
 
     # 6) 三份 JSON 鏡像

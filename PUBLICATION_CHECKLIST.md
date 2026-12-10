@@ -60,4 +60,4 @@ Consider increasing autonomy after:
 - [ ] GitHub Pages publish flow has rollback instructions
 - [ ] Yaze is comfortable with AI committing drafts to a public repo after review
 
-- 首頁 `.panel` 保留 `margin-block:28px`，避免 About / Radar stacked cards 黏在一起。
+- 首頁的 `<figure class="hero-card"><img src="assets/…">` 與 `<div class="grid">` 是每晚發佈程式的錨點（`scripts/publish_entry.py` 的 `update_index`），改首頁結構要同步改它與 `tests/test_publish_index.py`。

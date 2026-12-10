@@ -55,7 +55,7 @@ Future entries should follow the current public-site shape, not the old Markdown
 8. Update `docs/index.html` with latest-first ordering.
 9. Point `Latest` to the newest HTML page, not the Markdown file.
 10. Run the Yori voice check in `YORI_VOICE_GUIDE.md`.
-11. Check homepage layout guards: 首頁 `.panel` 保留 `margin-block:28px`，避免 About / Radar stacked cards 黏在一起。
+11. Check homepage layout guards: 首頁的 `<figure class="hero-card"><img src="assets/…">` 與 `<div class="grid">` 是每晚發佈程式的錨點（`scripts/publish_entry.py` 的 `update_index`），改首頁結構要同步改它與 `tests/test_publish_index.py`。
 12. Review the public diff.
 13. Commit and push after approval.
 

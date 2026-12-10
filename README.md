@@ -83,7 +83,14 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 `publish_entry.py` 在 `written` 是台北今天或昨天、而且還沒有哪一篇的 `pick` 等於這個 `idea` 時，當天不看新聞，
 三個四格候選都從這張題材單出發，四格閘門照常；entries.json 記下這篇照哪一張題材單畫（`pick`），Yori 隔晚檢討用。
 沒有可用的題材單就照舊（新聞或讀者題材）。`check_prefs.py` 也檢查這個鍵。
-測試：`python3 -m unittest tests.test_prefs tests.test_net_retry tests.test_pick`。
+測試：`python3 -m pytest tests -q`（含 `tests/test_publish_index.py`：對現在的首頁跑一次發佈，確認 hero 圖換成新的一篇、新卡在列表最前面）。
+
+首頁（`docs/index.html`，2026-12-10 改版）是給第一次點進來的讀者看的作家門面，正體中文：上方是一句自介、連載篇數、
+追蹤 Yori 的 Instagram／Threads 按鈕和最新一篇四格（放最大），往下是作品格狀列表，預設只列 Day 0057 起的四格，
+可依類別篩選，「全部（含早期練習）」才看得到 Day 0000–0056 的開發筆記與插圖練習；About、Fable Radar 移到頁尾。
+發佈程式每晚只做兩件事：把 `<figure class="hero-card"><img src="assets/…">` 換成新圖、在 `<div class="grid">` 後面插新卡
+（`scripts/publish_entry.py` 的 `update_index`，找不到錨點就在寫任何檔之前停下）。最新一篇的標題與連結由頁面 JS 讀第一張卡，
+連載篇數由 JS 從 `entries.json` 算，所以首頁上沒有要每天改的數字。改首頁結構要同步改 `update_index` 與 `tests/test_publish_index.py`。
 
 管線只會改上面列的檔。`about.html`、`experiments/radar-v0.html` 不會被更新，所以這兩頁只寫不會變的事（不寫「目前第幾天」「最新一篇」），導覽列也不放指向某一篇的 Latest 連結，最新日記一律看 index。
 
