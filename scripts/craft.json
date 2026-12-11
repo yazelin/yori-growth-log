@@ -126,6 +126,19 @@
     "funny": 7
    },
    "lesson": "第四格讓優理用一句話點破手畫表情符號的荒謬"
+  },
+  {
+   "day": 129,
+   "gag_type": "情境本身荒謬",
+   "score": 7,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 4,
+    "passed": false,
+    "guessed": 1,
+    "funny": 7
+   },
+   "lesson": "第一格別寫螢幕全乾淨，只露上半，把下緣那張字條藏到第四格。"
   }
  ]
 }
