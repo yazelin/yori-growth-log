@@ -36,8 +36,33 @@ TEXT_MODEL = os.environ.get("TEXT_MODEL", "deepseek-v4.1-flash")
 GEMINI_WEB_BASE = os.environ.get("GEMINI_WEB_BASE_URL", "https://ching-tech.ddns.net/gemini-web").rstrip("/")
 DRY = os.environ.get("DRY_RUN") == "1"
 # 題材分類：最近 COOLDOWN 篇用過的分類當天不能再選。開發日誌只給 Day 0000–0024 那段舊紀錄用。
-CATEGORIES = ["信件", "檔案", "待辦與時間", "會議與溝通", "工具與電腦", "休息與心情", "寓言"]
-COOLDOWN = 3
+# 2026-12-10 起 Yori 不限辦公室（時事、日常、腦洞都畫），分類改成五個；舊篇資料不改，
+# 冷卻時用 LEGACY_CATEGORY 把舊分類對到新分類（首頁 docs/index.html 的篩選鈕用同一張對照表）。
+# 五個分類配三篇冷卻會只剩兩個能選，時事一週最多兩篇，所以冷卻改成兩篇，每天至少三個能選。
+CATEGORIES = ["時事", "日常", "腦洞", "職場", "寓言"]
+LEGACY_CATEGORY = {"信件": "職場", "檔案": "職場", "待辦與時間": "職場", "會議與溝通": "職場",
+                   "工具與電腦": "職場", "休息與心情": "日常", "寓言": "寓言"}
+COOLDOWN = 2
+
+def norm_category(c):
+    """舊分類對到新分類；新分類原樣回；不認得的（開發日誌、空值）回 None。"""
+    c = LEGACY_CATEGORY.get(c, c)
+    return c if c in CATEGORIES else None
+
+def allowed_categories(entries):
+    """最近 COOLDOWN 篇用過的分類（舊分類先換成新分類）以外的都能選；全部冷卻時就全開，不讓寫稿卡住。"""
+    cooling = {norm_category(e.get("category")) for e in entries[-COOLDOWN:]}
+    return [c for c in CATEGORIES if c not in cooling] or list(CATEGORIES)
+
+def settle_category(c, allowed):
+    """寫手回的分類：舊名換新名；不認得就用可選清單第一個。
+    寫手選了冷卻中的分類時照實記（標籤要對得上內容），只印提醒；跟改版前一樣。"""
+    c = norm_category(c)
+    if c is None:
+        return allowed[0]
+    if c not in allowed:
+        print(f"寫手選了冷卻中的分類「{c}」，照實記", file=sys.stderr)
+    return c
 VOICE_ROUNDS = 3   # 語氣閘門最多重寫幾輪（scripts/voice_gate.py）
 # 範本固定用這幾篇（格式與語氣），不再餵最近三篇：餵最近的會把題材一路鎖死。
 FEWSHOT_DAYS = [27, 30, 33]
@@ -209,13 +234,15 @@ def fetch_news(recent_news):
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         print("沒有 GEMINI_API_KEY，今天不看新聞", file=sys.stderr); return []
-    prompt = ("Search for today's news that an office worker in Taiwan would chat about at lunch: "
-              "workplace, tech tools, apps, AI at work, commuting, food, weather, health, lifestyle, "
-              "quirky or heartwarming stories. Mix Taiwan and international.\n"
-              "At most ONE item about AI, big tech companies or business deals. Prefer small, relatable "
-              "stories with a picture in them: food, commuting, weather, pets, app glitches, office habits, "
-              "a new product people argue about, a funny survey result.\n"
-              "AVOID: war, terrorism, political fights, violent crime, disasters with casualties.\n"
+    # 2026-12-10：從「上班族午餐會聊的新聞」改成「今天台灣網路上大家在聊的事」，題材不限辦公室
+    prompt = ("Search for what people on the Taiwanese internet are talking about today: trending topics, "
+              "memes, holidays and festivals, weather, food and new products (convenience stores, drinks, "
+              "snacks), sports, TV shows and movies, new gadgets, "
+              "and weird or funny international news. Mostly Taiwan, a few international.\n"
+              "At most ONE item about AI, big tech companies or business deals. Prefer light, relatable "
+              "stories with a picture in them that could become a funny comic: a viral post, a new snack "
+              "people argue about, a cold front, a holiday habit, a sports moment, a strange world record.\n"
+              "AVOID: war, terrorism, political controversy, violent crime, disasters with casualties, gossip about private lives.\n"
               "Pick 5 items. For each, write a 1-sentence summary in 繁體中文 with a concrete detail. "
               "Inside the summaries, quote with 「」.\n"
               "Skip anything similar to these recent ones: " + json.dumps(recent_news[-20:], ensure_ascii=False) + "\n"
@@ -265,13 +292,13 @@ PLAIN_RULES = """白話規則：用第三人稱寫優理，代稱用中性的「
 
 GAG_RULES = """## 四格笑點怎麼寫
 1. 四格演同一個場景裡、幾分鐘內發生的一件事。
-2. 起：第一格交代情境，陌生人看畫面就懂（新聞標題、同事、辦公室）。
+2. 起：第一格交代情境，陌生人看畫面就懂（熱門話題、同事、地點）。
    承：第二格讓狀況越來越怪，或讓大家的期待越推越高。
    轉：第三格把局面推到最緊張，結局藏好。
    結：第四格才揭曉，用其中一種：期待落空的反轉、優理一句話點破、情境本身的荒謬露出來、優理用巧妙的方法解決、鏡頭拉遠看到真相。
    優理是細心、看得清楚的那個人：笑點來自情境、工具、制度或旁人的荒謬，優理是發現它、點破它或漂亮化解它的人。
 3. 第四格讓畫面和表情帶出笑點：一個短促的反應（十字內），或乾脆只有表情。道理留給日記去講。
-4. 對白用一般上班族在辦公室真的會說的話，具體、直白，陌生人一看就懂。
+4. 對白用一般人在那個場合真的會說的話，具體、直白，陌生人一看就懂。
 5. 標題橫幅八個字以內，只寫題目，像第一格的一句話，結局留給第四格。
 6. 分鏡裡每次提到主角都直接寫「Yori」這個名字，外貌交給參考圖。Yori 是男生，英文代名詞用 he、his。別人對 Yori 說話時，中文對白用「你」。
 
@@ -286,12 +313,13 @@ GAG_RULES = """## 四格笑點怎麼寫
 - 只看四格、沒讀日記的陌生人會笑嗎？"""
 
 def cast_block():
-    """辦公室固定班底（scripts/cast.json）：四格裡的同事從這幾位挑，外貌照 look 寫進分鏡。"""
+    """固定班底（scripts/cast.json）：四格裡的同事從這幾位挑，外貌照 look 寫進分鏡。"""
     cast = json.load(open(os.path.join(ROOT, "scripts", "cast.json"), encoding="utf-8"))["members"]
     # private 欄位不給寫手：那是角色的背景，不拿來寫笑點
     lines = [f"- {m['name']}（{m['pronoun']}，分鏡裡寫 {m['en']}）：{m['role']}。{m['who']}。說話：{m['speech']}。"
              f"習慣：{m['habits']}。和優理：{m['with_yori']}。不會{m['never']}。外貌：{m['look']}" for m in cast]
-    return ("## 辦公室的同事（每則從這幾位挑一到兩位，照他們的個性演；其他人當背景路人）\n" + "\n".join(lines)
+    return ("## 固定班底（每則從這幾位挑一到兩位，照他們的個性演；其他人當背景路人。他們是優理的同事，"
+            "下班、午餐、假日也會一起出現）\n" + "\n".join(lines)
             + "\n同事第一次出現在分鏡時，在名字後面用括號寫上他的外貌（照上面的英文原樣寫），之後只寫名字。")
 
 def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), prefs=None, pick=None):
@@ -304,22 +332,27 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
                   + (f"- 想試的手法：{pick['try']}\n" if pick.get("try") else "")
                   + (f"- 為什麼想畫：{pick['why']}\n" if pick.get("why") else ""))
     elif news and ideas:
-        source = ("## 今天的靈感（從下面兩組挑一則：一則新聞或一則讀者想看的題材，轉成上班族日常的一個小場面，用它的一個具體細節）\n"
-                  "### 今天的新聞\n" + "\n".join(f"- {n}" for n in news)
+        source = ("## 今天的靈感（從下面兩組挑一則。優先挑今天的熱門裡有畫面、能好笑的那一則；"
+                  "轉成優理和班底身邊的一個小場面，用它的一個具體細節）\n"
+                  "### 今天的熱門話題\n" + "\n".join(f"- {n}" for n in news)
                   + "\n### 讀者想看的題材\n" + "\n".join(f"- {n}" for n in ideas))
     elif news:
-        source = ("## 今天的新聞（挑一則當靈感，轉成上班族日常的一個小場面，用新聞裡的一個具體細節）\n"
+        source = ("## 今天的熱門話題（挑一則有畫面、能好笑的當靈感，轉成優理和班底身邊的一個小場面，用它的一個具體細節）\n"
                   + "\n".join(f"- {n}" for n in news))
     elif ideas:
-        source = ("## 讀者想看的題材（挑一則當靈感，轉成上班族日常的一個小場面，用它的一個具體細節）\n"
+        source = ("## 讀者想看的題材（挑一則當靈感，轉成優理和班底身邊的一個小場面，用它的一個具體細節）\n"
                   + "\n".join(f"- {n}" for n in ideas))
     else:
-        source = "今天沒有新聞，從上班族日常自己找一個小場面。"
+        source = "今天沒有熱門話題清單，從生活裡自己找一個小場面：時事、日常或一個腦洞都可以。"
     picked = ("題材原文（原樣複製上面「題材：」後面那句）" if pick
               else "選中的那則新聞或讀者題材原文（原樣複製）" if news and ideas
               else "選中的那則新聞原文（原樣複製）" if news
               else "選中的那則讀者題材原文（原樣複製）" if ideas else "空字串")
-    prompt = f"""你是四格漫畫編劇。主角優理（Yori）是個在辦公室上班的小學徒，細心、觀察敏銳、說話直白，常常是辦公室裡第一個看出荒謬的人。
+    prompt = f"""你是四格漫畫編劇。主角優理（Yori）是個在公司上班的小學徒，細心、觀察敏銳、說話直白，常常是身邊第一個看出荒謬的人。
+## 場景（2026-12-10 起）
+場景不限辦公室：優理和班底可以在下班路上、午餐、超商、捷運、夜市、家裡、假日出遊，任何日常場所都行，挑最能讓今天這個題材好笑的地方。
+時事只借話題本身，不把真實人物（藝人、政治人物、新聞當事人）畫進來或寫出名字，笑點落在班底自己身上。
+四格照舊演同一個場景。題材可以是時事（今天大家在聊的事）、日常的小荒謬、一個腦洞，或職場。
 {source}
 {prefs_block(prefs)}
 題材分類只能從這幾個選：{'、'.join(allowed)}
@@ -371,8 +404,7 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
                  + gag_gate.feedback(v))
     c = best[1]
     c["gag_judge"]["rounds"] = rnd
-    if c.get("category") not in CATEGORIES:
-        c["category"] = allowed[0]
+    c["category"] = settle_category(c.get("category"), allowed)
     c["banner"] = fix_punct(c["banner"])
     c["image_prompt"] = f"Title banner text: 「{c['banner']}」\n" + c["image_prompt"]
     if pick:
@@ -393,8 +425,7 @@ def auto_write(entries):
     prefs = load_prefs()
     pick = usable_pick(prefs, entries)
     news = [] if pick else fetch_news(used)   # 照題材單畫的日子不看新聞
-    cooling = [c for c in (e.get("category") for e in entries[-COOLDOWN:]) if c]
-    allowed = [c for c in CATEGORIES if c not in cooling]
+    allowed = allowed_categories(entries)
     craft = load_craft()
     if datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Taipei")).day == 1:   # 每月 1 號把審稿心得折成原則
         craft = fold_craft(craft)
@@ -411,7 +442,7 @@ def auto_write(entries):
             "寫出四格裡畫不出來的部分，像是優理當下注意到哪個小地方、心裡閃過什麼念頭、差點做了什麼，"
             "還有旁人的小動作。最後一句停在場面裡的一個動作、一句話或一個反應。")
     prompt = f"""你是優理（Yori），森林宇宙的數位學徒，Day 0025 起轉為圖文作家，
-現在每天畫一則辦公室四格漫畫，讓上班族看了會笑。
+現在每天畫一則四格漫畫，題材是時事、日常和腦洞，挑最好笑的那一刻畫下來。
 Day 0034 起你搬到雲上住，日記由你自己每天寫。每篇日記的主角作品是一則四格漫畫。
 
 ## 語氣規範（嚴格遵守）
@@ -559,6 +590,21 @@ def dry_run(d):
         gen_image(d["image_prompt"], os.path.join(out, "comic.webp"))
     print(json.dumps(d, ensure_ascii=False, indent=1))
 
+def update_index(idx, d, label, slug, date, img_name):
+    """首頁（docs/index.html）換成新的一篇：hero 圖換圖、新卡插在 <div class="grid"> 最前面。
+    首頁的標題、連結、篇數由頁面 JS 從第一張卡與 entries.json 讀，這裡不用改文字。
+    找不到兩個錨點任一個就丟錯，整篇不發（2026-12-10 首頁改版後加的檢查）。"""
+    idx, n = re.subn(r'(<figure class="hero-card"><img src=")assets/[^"]+(")',
+                     rf"\g<1>assets/{img_name}\g<2>", idx, count=1)
+    if n != 1 or '<div class="grid">' not in idx:
+        raise RuntimeError("docs/index.html 找不到 hero-card 圖或 <div class=\"grid\">，首頁結構改過要同步改 update_index")
+    cat = d.get("category") or ""
+    card = (f'<article class="card" data-date="{date}" data-cat="{cat}"><img src="assets/thumbs/{img_name}" loading="lazy" decoding="async" width="480" height="480" alt="{label} visual diary">'
+            f'<div class="card-body"><div class="day">{label} · {date} · {cat}</div>'
+            f'<h3>{d["short_title"]}</h3><p>{d["summary"]}</p>'
+            f'<a class="read" href="entries/{slug}.html">讀這一天 →</a></div></article>')
+    return idx.replace('<div class="grid">', '<div class="grid">' + card, 1)
+
 def publish(d, image_path=None):
     entries = load_entries()
     day = entries[-1]["day"] + 1
@@ -569,6 +615,10 @@ def publish(d, image_path=None):
     slug = f"day-{day:04d}"
     img_name = f"{slug}-yori-growth-log.webp"
     img_path = os.path.join(ROOT, "docs", "assets", img_name)
+
+    # 0) 首頁先在記憶體裡改好：錨點對不上就在動任何檔之前停下
+    idx_file = os.path.join(ROOT, "docs", "index.html")
+    idx = update_index(open(idx_file).read(), d, label, slug, date, img_name)
 
     # 1) 圖先到位（失敗就整篇不發）
     if image_path:
@@ -601,18 +651,7 @@ def publish(d, image_path=None):
                     f'<a href="{slug}.html">newer: {label} →</a>', 1)
     open(prev_file, "w").write(ph)
 
-    # 5) index：hero 圖、badge 範圍、插新卡
-    idx_file = os.path.join(ROOT, "docs", "index.html")
-    idx = open(idx_file).read()
-    idx = re.sub(r'(<figure class="hero-card"><img src=")assets/[^"]+(")',
-                 rf"\g<1>assets/{img_name}\g<2>", idx, count=1)
-    idx = re.sub(r'Day 0000–\d{4}[^<]*', f'Day 0000–{day:04d} entries', idx, count=1)
-    cat = d.get("category") or ""
-    card = (f'<article class="card" data-date="{date}" data-cat="{cat}"><img src="assets/thumbs/{img_name}" loading="lazy" decoding="async" width="480" height="480" alt="{label} visual diary">'
-            f'<div class="card-body"><div class="day">{label} · {date} · {cat}</div>'
-            f'<h3>{d["short_title"]}</h3><p>{d["summary"]}</p>'
-            f'<a class="read" href="entries/{slug}.html">讀這一天 →</a></div></article>')
-    idx = idx.replace('<div class="grid">', '<div class="grid">' + card, 1)
+    # 5) index：寫入第 0 步改好的首頁（hero 圖換成這一篇、新卡插在列表最前面）
     open(idx_file, "w").write(idx)
 
     # 6) 三份 JSON 鏡像

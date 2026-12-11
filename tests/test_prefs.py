@@ -112,12 +112,12 @@ class WriteComicPromptTest(unittest.TestCase):
     def test_inspirations_without_news(self):
         p = self.prompt_for([], {**GOOD, "inspirations": ["影印機又卡紙"]})
         self.assertIn("- 影印機又卡紙", p)
-        self.assertNotIn("今天沒有新聞，從上班族日常自己找一個小場面", p)
+        self.assertNotIn("今天沒有熱門話題清單，從生活裡自己找一個小場面", p)
 
     def test_no_prefs_keeps_old_prompt(self):
         p = self.prompt_for([], None)
         self.assertNotIn("Yori 的題材偏好", p)
-        self.assertIn("今天沒有新聞，從上班族日常自己找一個小場面", p)
+        self.assertIn("今天沒有熱門話題清單，從生活裡自己找一個小場面", p)
 
 
 if __name__ == "__main__":
