@@ -139,6 +139,19 @@
     "funny": 7
    },
    "lesson": "第一格別寫螢幕全乾淨，只露上半，把下緣那張字條藏到第四格。"
+  },
+  {
+   "day": 130,
+   "gag_type": "情境本身荒謬",
+   "score": 7,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第四格給Yori一個短反應或明確表情，點破阿凱把叮當通知。"
   }
  ]
 }
