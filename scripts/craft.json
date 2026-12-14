@@ -165,6 +165,19 @@
     "funny": 7
    },
    "lesson": "第四格讓Yori先動手或開口點破，不要只旁觀。"
+  },
+  {
+   "day": 132,
+   "gag_type": "優理一句點破",
+   "score": 5,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 2,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第三格補阿凱急忙套襯衫，第四格砍螢幕長句只留「反了」。"
   }
  ]
 }
