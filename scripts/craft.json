@@ -178,6 +178,19 @@
     "funny": 7
    },
    "lesson": "第三格補阿凱急忙套襯衫，第四格砍螢幕長句只留「反了」。"
+  },
+  {
+   "day": 133,
+   "gag_type": "優理一句點破",
+   "score": 5,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 5
+   },
+   "lesson": "先讓Yori前三格在場觀察，第四格只點破一個伏筆。"
   }
  ]
 }
