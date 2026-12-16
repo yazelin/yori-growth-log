@@ -191,6 +191,19 @@
     "funny": 5
    },
    "lesson": "先讓Yori前三格在場觀察，第四格只點破一個伏筆。"
+  },
+  {
+   "day": 134,
+   "gag_type": "情境本身荒謬",
+   "score": 7,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第三格別先講掀被，讓Yori直接動手，第四格才揭曉真相。"
   }
  ]
 }
