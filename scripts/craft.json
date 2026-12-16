@@ -204,6 +204,19 @@
     "funny": 7
    },
    "lesson": "第三格別先講掀被，讓Yori直接動手，第四格才揭曉真相。"
+  },
+  {
+   "day": 135,
+   "gag_type": "情境本身荒謬",
+   "score": 5,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 2,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第四格用表情和短反應收尾，別靠小字算式。"
   }
  ]
 }
