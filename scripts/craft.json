@@ -217,6 +217,19 @@
     "funny": 7
    },
    "lesson": "第四格用表情和短反應收尾，別靠小字算式。"
+  },
+  {
+   "day": 136,
+   "gag_type": "期待落空",
+   "score": 6,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 4,
+    "passed": false,
+    "guessed": 2,
+    "funny": 7
+   },
+   "lesson": "第三格只讓阿凱接杯，Yori的發現留到第四格。"
   }
  ]
 }
