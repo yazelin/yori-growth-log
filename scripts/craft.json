@@ -230,6 +230,19 @@
     "funny": 7
    },
    "lesson": "第三格只讓阿凱接杯，Yori的發現留到第四格。"
+  },
+  {
+   "day": 137,
+   "gag_type": "優理一句點破",
+   "score": 6,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 6
+   },
+   "lesson": "第四格刪掉畫外音，改畫優理看零錢與空瓶的短促反應。"
   }
  ]
 }
