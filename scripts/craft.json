@@ -243,6 +243,19 @@
     "funny": 6
    },
    "lesson": "第四格刪掉畫外音，改畫優理看零錢與空瓶的短促反應。"
+  },
+  {
+   "day": 138,
+   "gag_type": "情境本身荒謬",
+   "score": 5,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 4,
+    "passed": false,
+    "guessed": 2,
+    "funny": 7
+   },
+   "lesson": "下次把第四格揭曉交給 Yori，用短句點破藥包。"
   }
  ]
 }
