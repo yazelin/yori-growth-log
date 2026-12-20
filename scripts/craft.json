@@ -256,6 +256,19 @@
     "funny": 7
    },
    "lesson": "下次把第四格揭曉交給 Yori，用短句點破藥包。"
+  },
+  {
+   "day": 139,
+   "gag_type": "情境本身荒謬",
+   "score": 5,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第三格要製造壓力：優理先停手看著主任，不要只重複拍手。"
   }
  ]
 }
