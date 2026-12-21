@@ -269,6 +269,19 @@
     "funny": 7
    },
    "lesson": "第三格要製造壓力：優理先停手看著主任，不要只重複拍手。"
+  },
+  {
+   "day": 140,
+   "gag_type": "拉遠揭露",
+   "score": 6,
+   "revised": true,
+   "gag_judge": {
+    "rounds": 2,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "前三格先鋪阿凱代扣耳機的伏筆，第四格只露表情和餘額。"
   }
  ]
 }
