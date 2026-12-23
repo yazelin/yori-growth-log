@@ -295,6 +295,19 @@
     "funny": 7
    },
    "lesson": "下次把第四格揭曉畫清楚：口袋露出夾柄，日記同步寫喀喀。"
+  },
+  {
+   "day": 142,
+   "gag_type": "情境本身荒謬",
+   "score": 6,
+   "revised": false,
+   "gag_judge": {
+    "rounds": 1,
+    "passed": true,
+    "guessed": 0,
+    "funny": 7
+   },
+   "lesson": "第一格先補主任在等口令的線索，第四格讓表情和喇叭聲收尾。"
   }
  ]
 }
