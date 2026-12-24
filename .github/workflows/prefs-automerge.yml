@@ -1,7 +1,7 @@
 name: 題材設定檔自動合併
 
-# Yori（yori-agent 的 prefs-pr）每天開 yori/prefs-<YYYYMMDD> 分支的 PR，只改 scripts/topic_prefs.json。
-# 分支名對、只改那一個檔、check_prefs.py 通過才 squash 合併；任一條不符就在 PR 留言說明、不合併。
+# Yori（yori-agent 的 prefs-pr）每天開 yori/prefs-<YYYYMMDD> 分支的 PR，更新題材設定檔或分鏡檔。
+# 分支名對、只改允許的檔案、check_prefs.py 通過才 squash 合併；任一條不符就在 PR 留言說明、不合併。
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -28,23 +28,29 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: 只能改 scripts/topic_prefs.json
+      - name: 只能改題材設定檔與分鏡檔
         run: |
-          changed=$(git diff --name-only origin/main...HEAD)
-          echo "改動的檔案：$changed"
-          if [ "$changed" != "scripts/topic_prefs.json" ]; then
-            { echo "這個 PR 改到 scripts/topic_prefs.json 以外的檔案，不自動合併。改動的檔案："; echo; echo '```'; echo "$changed"; echo '```'; } > "$RUNNER_TEMP/reason.md"
+          files="$RUNNER_TEMP/changed"
+          git diff --no-renames --name-only origin/main...HEAD > "$files"
+          if [ ! -s "$files" ] || grep -Fvx -e scripts/topic_prefs.json -e scripts/yori_script.json "$files"; then
+            echo "只能改題材設定檔與分鏡檔，至少改一個檔案。" > "$RUNNER_TEMP/reason.md"
             exit 1
           fi
 
       - name: 規格檢查
         run: |
-          if ! python3 scripts/check_prefs.py scripts/topic_prefs.json > "$RUNNER_TEMP/check.log" 2>&1; then
-            { echo "scripts/topic_prefs.json 沒過 check_prefs.py，不自動合併："; echo; echo '```'; cat "$RUNNER_TEMP/check.log"; echo '```'; } > "$RUNNER_TEMP/reason.md"
-            cat "$RUNNER_TEMP/check.log"
-            exit 1
-          fi
-          cat "$RUNNER_TEMP/check.log"
+          reason="$RUNNER_TEMP/reason.md"
+          : > "$reason"
+          while IFS= read -r file; do
+            if [ ! -f "$file" ] || [ -L "$file" ]; then
+              echo "$file 必須是一般檔案。" >> "$reason"
+            elif ! python3 scripts/check_prefs.py "$file" > "$RUNNER_TEMP/check.log" 2>&1; then
+              echo "$file 沒過規格檢查，不自動合併。" >> "$reason"
+              cat "$RUNNER_TEMP/check.log" >> "$reason"
+            fi
+          done < "$RUNNER_TEMP/changed"
+          cat "$reason"
+          test ! -s "$reason"
 
       - name: 合併
         run: |

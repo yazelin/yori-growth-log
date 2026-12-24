@@ -74,11 +74,19 @@ def body_of(md):
     return ""
 
 
+def card_line(e):
+    card = e.get("card")
+    return f"今天的卡片：「{card['rule']}」（{card['status']}）" if card else ""
+
+
 def posts():
     out = []
     for e in json.loads((ROOT / "docs/entries.json").read_text("utf-8")):
         md = (ROOT / e["entry_markdown"]).read_text("utf-8")
-        out.append({"date": e["date"], "title": e.get("short_title") or e["title"], "body": body_of(md),
+        body = body_of(md)
+        if body and (line := card_line(e)):
+            body += "\n\n" + line
+        out.append({"date": e["date"], "title": e.get("short_title") or e["title"], "body": body,
                     "type": "image", "image": e["image"].removeprefix("docs/"), "day": e["day"],
                     "comic": "Four-panel" in md})
     return [p for p in out if p["body"]]
