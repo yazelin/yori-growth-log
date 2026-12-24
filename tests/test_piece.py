@@ -57,6 +57,7 @@ class PieceTest(unittest.TestCase):
                 publish_entry.publish(d, os.path.join(tmp, d["pages"][0]))
             e = json.loads((root / "docs/entries.json").read_text())[-1]
             self.assertEqual((e["short_title"], e["category"], e["form"], len(e["pages"])), ("欠了三年的好", "圖文", "多頁故事", 3))
+            self.assertEqual(e["summary"], "耶誕夜，十一點四十")
             page = (root / e["entry"]).read_text()
             self.assertEqual(page.count('class="page"'), 2)
             self.assertNotIn("{{", page)
@@ -67,6 +68,11 @@ class PieceTest(unittest.TestCase):
             got = [(l["text"], n) for l, n in larch_yori.page_lines(p)]
             self.assertEqual(got[:3], [("耶誕夜，十一點四十", 1), ("……", 2), ("「我到家了」", 3)])
             self.assertTrue(all(n == 3 for _, n in got[3:]) and len(got) > 3)
+
+    def test_summary(self):
+        s = lambda text, cap: publish_entry.piece_entry({**PIECE, "pages": [{"text": text}], "caption": cap})["summary"]
+        self.assertEqual(s("「我到了。」\n\n其實還有四站。", "阿德沒有車。"), "「我到了。」其實還有四站。")
+        self.assertEqual(s("", "他回：「在找停車位。」後來呢。"), "他回：「在找停車位。」")
 
 
 if __name__ == "__main__":

@@ -713,7 +713,8 @@ def piece_entry(p):
     """作品檔 → publish() 要的欄位。站上的內文就是他寫的內文，不另外請模型改寫。"""
     paras = [x.strip() for x in p["caption"].split("\n") if x.strip()]
     pages = [f"docs/assets/pieces/{p['date']}/p{n}.webp" for n in range(1, len(p["pages"]) + 1)]
-    first = re.match(r".{1,70}?[。！？]|.{1,70}", paras[0]).group(0)
+    # 摘要會排在圖的前面：用第一頁圖上的字，不先講破後面的笑點。第一頁沒有字才用內文第一句，句尾的下引號一起帶走
+    first = "".join(p["pages"][0]["text"].split("\n")).strip() or re.match(r".{1,70}?[。！？][」』）]*|.{1,70}", paras[0]).group(0)
     return {"short_title": p["title"], "summary": first, "body_md": "## 圖文短文\n\n" + "\n\n".join(paras), "alt": escape(p["alt"], quote=True),
             "category": "圖文", "form": p["form"], "script_by": "yori", "script_date": p["date"], "pages": pages,
             "page_texts": [x["text"] for x in p["pages"]], "learned": p["learned"]}
