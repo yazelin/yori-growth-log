@@ -37,27 +37,50 @@ def _ask(prompt, image=None):
     return json.load(urllib.request.urlopen(req, timeout=300))["choices"][0]["message"]["content"]
 
 
-def pick(key, texts, image, cache, ask=True):
-    """回傳 [{"panel": 1-4, "face": 代號}]，長度跟 texts 一樣。失敗就全部 plain、照順序分格。"""
+PAGES_PROMPT = """這是優理的一篇圖文，圖是它的 {pages} 頁由左到右、由上到下排在一起，下面是頁面上的字接著內文，共 {n} 句。
+替每一句挑 face：這句念的時候，旁邊站著的優理是什麼表情或動作，只能從下面的代號選：
+{faces}
+大部分句子用 plain 或 smile。動作類（draw、phone、mug、hug）只在句子裡真的寫到那個動作時才用。
+只輸出 JSON 陣列，長度剛好 {n}，例如 [{{"face":"plain"}}]。
+
+{lines}"""
+
+
+def sheet(images):
+    """多頁排成一張給模型看（每排四頁）。"""
+    ims = [Image.open(p).convert("RGB").resize((432, 540)) for p in images]
+    cols = min(4, len(ims))
+    out = Image.new("RGB", (432 * cols, 540 * ((len(ims) + cols - 1) // cols)), "white")
+    for i, im in enumerate(ims):
+        out.paste(im, (432 * (i % cols), 540 * (i // cols)))
+    buf = io.BytesIO()
+    out.save(buf, "JPEG", quality=85)
+    buf.seek(0)
+    return buf
+
+
+def pick(key, texts, image, cache, ask=True, pages=None):
+    """pages 有給（圖檔清單）就是多頁作品：只挑表情，頁碼由 larch_yori 決定。回傳 [{"panel": 1-4, "face": 代號}]，長度跟 texts 一樣。失敗就全部 plain、照順序分格。"""
     path = cache / f"{key}.json"
-    sig = {"texts": texts, "faces": sorted(FACES), "prompt": PROMPT}
+    template, count = (PAGES_PROMPT, len(pages)) if pages else (PROMPT, 4)
+    sig = {"texts": texts, "faces": sorted(FACES), "prompt": template, **({"pages": count} if pages else {})}
     if path.exists():
         c = json.loads(path.read_text("utf-8"))
         if c.get("sig") == sig:
             return c["picks"]
     if not ask:  # 只讀快取：還沒挑過就先用一般、整張
         return [{"panel": None, "face": "plain"} for _ in texts]
-    prompt = PROMPT.format(n=len(texts), faces="\n".join(f"- {k}：{v}" for k, v in FACES.items()),
+    prompt = template.format(n=len(texts), pages=count, faces="\n".join(f"- {k}：{v}" for k, v in FACES.items()),
                            lines="\n".join(f"{i+1}. {t}" for i, t in enumerate(texts)))
     for _ in range(2):
         try:
-            out = _ask(prompt, image)
+            out = _ask(prompt, sheet(pages) if pages else image)
             picks = json.loads(re.search(r"\[.*\]", out, re.S).group(0))
         except Exception as e:  # noqa: BLE001  網路、格式錯都重試一次
             print(key, "挑選失敗：", e, file=sys.stderr)
             continue
         if len(picks) == len(texts):
-            picks = [{"panel": p.get("panel") if p.get("panel") in (0, 1, 2, 3, 4) else None,
+            picks = [{"panel": p.get("panel") if p.get("panel") in range(count + 1) else None,
                       "face": p.get("face") if p.get("face") in FACES else "plain"} for p in picks]
             cache.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"sig": sig, "picks": picks}, ensure_ascii=False), "utf-8")

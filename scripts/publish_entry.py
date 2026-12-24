@@ -693,6 +693,40 @@ def card_html(d):
     return text + "</aside>"
 
 
+# ---------- 優理自己做的作品（2026-12-24 起的主線） ----------
+PIECE_FILE = os.path.join(ROOT, "scripts", "yori_piece.json")
+
+def load_piece(date):
+    """今天這篇作品；沒有、日期不是今天、或檢查沒過都回 None。"""
+    try:
+        p = json.load(open(PIECE_FILE, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(p, dict) or p.get("date") != date:
+        return None
+    errs = check_prefs.check_piece(p, ROOT)
+    if errs:
+        print("::error::作品沒過檢查：" + "；".join(errs), file=sys.stderr); sys.exit(1)
+    return p
+
+def piece_entry(p):
+    """作品檔 → publish() 要的欄位。站上的內文就是他寫的內文，不另外請模型改寫。"""
+    paras = [x.strip() for x in p["caption"].split("\n") if x.strip()]
+    pages = [f"docs/assets/pieces/{p['date']}/p{n}.webp" for n in range(1, len(p["pages"]) + 1)]
+    first = re.match(r".{1,70}?[。！？]|.{1,70}", paras[0]).group(0)
+    return {"short_title": p["title"], "summary": first, "body_md": "## 圖文短文\n\n" + "\n\n".join(paras), "alt": escape(p["alt"], quote=True),
+            "category": "圖文", "form": p["form"], "script_by": "yori", "script_date": p["date"], "pages": pages,
+            "page_texts": [x["text"] for x in p["pages"]], "learned": p["learned"]}
+
+def pages_html(d):
+    """第 2 頁起接在封面下面，直的往下讀。"""
+    out = []
+    for n, (src, text) in enumerate(zip(d.get("pages") or [], d.get("page_texts") or []), 1):
+        if n > 1:
+            out.append(f'<img class="page" src="../{src.removeprefix("docs/")}" loading="lazy" width="1080" height="1350" alt="第 {n} 頁：{escape(" ".join(text.split()), quote=True)}">')
+    return "\n".join(out)
+
+
 def publish(d, image_path=None):
     entries = load_entries()
     day = entries[-1]["day"] + 1
@@ -736,6 +770,7 @@ def publish(d, image_path=None):
                .replace("{{BODY_HTML}}", md2html(d["body_md"]))
                .replace("{{OLDER_FILE}}", prev_slug)
                .replace("{{OLDER_LABEL}}", prev["label"])
+               .replace("{{PAGES_HTML}}", pages_html(d))
                .replace("{{CARD_HTML}}", card))
     open(os.path.join(ROOT, "docs", "entries", f"{slug}.html"), "w").write(html)
 
@@ -760,6 +795,7 @@ def publish(d, image_path=None):
                     "comic": d.get("image_prompt", ""),   # 存劇本，日後才能回頭分析哪篇笑點沒成立
                     "script_by": d.get("script_by", ""), "script_date": d.get("script_date", ""),
                     "card": d.get("card"), "callback": d.get("callback"), "script_gate": d.get("script_gate"),
+                    **({"pages": d["pages"], "page_texts": d["page_texts"], "learned": d["learned"], "form": d["form"]} if d.get("pages") else {}),
                     "pick": d.get("pick", "")})           # 照 Yori 的哪張題材單畫的（沒有就空字串），他隔天檢討用
     blob = json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
     for p in ("docs/entries.json", "docs/manifest.json", "manifest.json"):
@@ -789,5 +825,14 @@ if __name__ == "__main__":
         entries = load_entries()
         if not DRY and os.environ.get("FORCE_TODAY") != "1" and any(e["date"] == taipei_today() for e in entries):
             print("今天已發過"); sys.exit(0)
-        d = auto_write(entries)
-        dry_run(d) if DRY else publish(d)
+        # 主線：優理自己想、寫、畫好的一篇。沒有就不發，不再讓產線另外湊一篇四格
+        # （LEGACY_COMIC=1 才走舊的四格產線，只給手動執行）
+        piece = load_piece(taipei_today())
+        if piece:
+            d = piece_entry(piece)
+            print(json.dumps(d, ensure_ascii=False, indent=1)) if DRY else publish(d, os.path.join(ROOT, d["pages"][0]))
+        elif os.environ.get("LEGACY_COMIC") == "1":
+            d = auto_write(entries)
+            dry_run(d) if DRY else publish(d)
+        else:
+            print("今天還沒有優理的作品，不發")

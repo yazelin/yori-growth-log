@@ -2,7 +2,10 @@ name: 優理每日日記
 
 on:
   schedule:
-    - cron: '30 13 * * *'   # 台北 21:30 每天一篇
+    # 優理前一晚把當天的作品送進來，這裡只負責上站。排程常晚幾個小時，所以排三班；發過或還沒有作品就什麼都不做
+    - cron: '10 16 * * *'   # 台北 00:10
+    - cron: '10 21 * * *'   # 台北 05:10
+    - cron: '10 1 * * *'    # 台北 09:10
   workflow_dispatch:
     inputs:
       force:
@@ -79,6 +82,7 @@ jobs:
           path: drafts/dry-run/
 
       - name: 提交
+        id: commit
         if: github.event.inputs.dry_run != 'true' && github.event.inputs.larch_only != 'true'
         run: |
           git config user.name "yori-cloud"
@@ -88,9 +92,10 @@ jobs:
           day=$(python -c "import json;print(json.load(open('docs/entries.json'))[-1]['label'])")
           git commit -m "diary: ${day}（雲端自動續更）"
           git push
+          echo "new=1" >> "$GITHUB_OUTPUT"
 
       - name: 同步到 Larch
-        if: github.event.inputs.dry_run != 'true'
+        if: github.event.inputs.dry_run != 'true' && (steps.commit.outputs.new == '1' || github.event.inputs.larch_only == 'true')
         continue-on-error: true
         env:
           LARCH_AGENT_KEY: ${{ secrets.LARCH_AGENT_KEY }}

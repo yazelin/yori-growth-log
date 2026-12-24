@@ -5,7 +5,7 @@ Yori（yori-agent 的 prefs-pr）每天開 PR 更新設定或分鏡，prefs-auto
 這是公開 repo：讀者帳號一律不能進來，所以任何欄位含 @ 都退回。
 用法：python3 scripts/check_prefs.py scripts/topic_prefs.json（沒問題回 0，有問題印出原因、回 1）
 """
-import datetime, json, re, sys
+import datetime, json, os, re, sys
 
 KEYS = ["prefer", "avoid", "tone", "next_week", "inspirations"]
 OPTIONAL = ["pick"]   # 2026-12-10 起：Yori 每晚寫的題材單（明天想畫什麼）
@@ -128,6 +128,50 @@ def check_script(d):
     return errs
 
 
+# 優理自己做的一篇（2026-12-24 起）：形式與頁數由他決定。跟 yori-agent 的 src/piece.mjs 同步
+PIECE_KEYS = ["date", "form", "title", "pages", "caption", "threads", "alt", "learned"]
+PIECE_LIMITS = {"form": 20, "title": 16, "caption": 900, "threads": 450, "alt": 200, "learned": 60}
+PIECE_TEXT_MAX, PIECE_PAGES_MAX = 90, 8
+PAGE_BYTES_MAX = 1_500_000
+
+
+def piece_page(root, date, n):
+    return os.path.join(root, "docs", "assets", "pieces", date, f"p{n}.webp")
+
+
+def check_piece(d, root=None):
+    """root 有給就連圖檔一起查：每一頁都在、真的是 WebP、大小合理。"""
+    if not isinstance(d, dict) or set(d) != set(PIECE_KEYS):
+        return ["作品欄位不符"]
+    errs = []
+    if re.search(r"[@＠<>]|http|www\.|://", json.dumps(d, ensure_ascii=False), re.I):
+        errs.append("作品含帳號標記、網址或角括號")
+    try:
+        ok = datetime.date.fromisoformat(d["date"]).isoformat() == d["date"]
+    except (TypeError, ValueError):
+        ok = False
+    if not ok:
+        return errs + ["日期須為有效的 YYYY-MM-DD"]
+    for k, n in PIECE_LIMITS.items():
+        if not isinstance(d[k], str) or not d[k].strip() or len(d[k]) > n:
+            errs.append(f"{k} 要有字、最多 {n} 字")
+    pages = d["pages"]
+    if not isinstance(pages, list) or not 1 <= len(pages) <= PIECE_PAGES_MAX:
+        return errs + [f"要有 1 到 {PIECE_PAGES_MAX} 頁"]
+    for n, page in enumerate(pages, 1):
+        if not isinstance(page, dict) or set(page) != {"text"} or not isinstance(page["text"], str) or len(page["text"]) > PIECE_TEXT_MAX:
+            errs.append(f"第 {n} 頁的字格式不符")
+        if root:
+            try:
+                with open(piece_page(root, d["date"], n), "rb") as f:
+                    raw = f.read(PAGE_BYTES_MAX + 1)
+                if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or len(raw) > PAGE_BYTES_MAX:
+                    errs.append(f"第 {n} 頁不是 WebP 或太大")
+            except OSError:
+                errs.append(f"第 {n} 頁少了圖")
+    return errs
+
+
 def main(argv):
     if len(argv) != 2:
         print("用法：check_prefs.py <topic_prefs.json 或 yori_script.json>")
@@ -138,6 +182,10 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f"讀不了 {argv[1]}：{e}")
         return 1
+    if str(argv[1]).endswith("yori_piece.json"):
+        errs = check_piece(d, os.path.dirname(os.path.dirname(os.path.abspath(argv[1]))))
+        print("\n".join(errs) or "作品檢查通過")
+        return 1 if errs else 0
     script = str(argv[1]).endswith("yori_script.json")
     errs = check_script(d) if script else check(d)
     for e in errs:

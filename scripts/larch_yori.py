@@ -88,7 +88,7 @@ def posts():
             body += "\n\n" + line
         out.append({"date": e["date"], "title": e.get("short_title") or e["title"], "body": body,
                     "type": "image", "image": e["image"].removeprefix("docs/"), "day": e["day"],
-                    "comic": "Four-panel" in md})
+                    "comic": "Four-panel" in md, "pages": e.get("pages") or [], "page_texts": e.get("page_texts") or []})
     return [p for p in out if p["body"]]
 
 
@@ -100,6 +100,14 @@ def _actor(base, face):
         return {"actors": [yori]}
     # 優理一定排第一：Larch 把第一個 actor 當主角，其他的會調暗
     return {"actors": [yori, a("lamp-halo", f"{base}/larch/sprites/fx-halo.webp", "pulse")]}
+
+
+def page_lines(p):
+    """多頁作品：一頁一頁念頁面上的字，最後停在末頁念內文。回 [(句, 頁碼)]，每一頁至少有一句。"""
+    out = []
+    for n, text in enumerate(p["page_texts"], 1):
+        out.append(({"text": " ".join(text.split()) or "……", "face": "plain"}, n))
+    return out + [(l, len(p["page_texts"])) for l in larch_pages.fallback_split(p["body"])]
 
 
 def thumb_name(p):
@@ -125,10 +133,17 @@ def build(ps, ask=True):
     for key, p in keyed:
         make_thumb(p)
         src = ROOT / "docs" / p["image"]
-        boxes[key] = find_panels(src) if p["comic"] else None
+        # 多頁作品：每一頁各畫一張背景，不用整張那張；四格：從整張裡切格子放大
+        pages = [ROOT / x for x in p["pages"]]
+        for i, page in enumerate(pages, 1):
+            out = BG / f"{key}-p{i}.webp"
+            if not out.exists():
+                BG.mkdir(parents=True, exist_ok=True)
+                larch_page.render(p, out, page)
+        boxes[key] = find_panels(src) if p["comic"] else pages or None
         if p["comic"] and not boxes[key]:
             log.warning("%s 找不到四格的格子，整篇只放整張", key)
-        for i in [None] + ([1, 2, 3, 4] if boxes[key] else []):
+        for i in [] if pages else [None] + ([1, 2, 3, 4] if boxes[key] else []):
             out = BG / (f"{key}.webp" if i is None else f"{key}-p{i}.webp")
             if not out.exists():
                 BG.mkdir(parents=True, exist_ok=True)
@@ -139,12 +154,16 @@ def build(ps, ask=True):
     def lines_for(key, p):
         if key in line_cache:
             return line_cache[key]
-        lines = larch_pages.fallback_split(p["body"])
-        picks = larch_faces.pick(key, [l["text"] for l in lines], ROOT / "docs" / p["image"], FACE_CACHE, ask=ask)
+        paged = page_lines(p) if p["pages"] else None
+        lines = [l for l, _ in paged] if paged else larch_pages.fallback_split(p["body"])
+        picks = larch_faces.pick(key, [l["text"] for l in lines], ROOT / "docs" / p["image"], FACE_CACHE, ask=ask,
+                                 pages=[ROOT / x for x in p["pages"]] or None)
         out, drew = [], False
         for i, (l, k) in enumerate(zip(lines, picks)):
             # 0 是回到整張（四格沒畫的心得句）；第一句一定從格子開場，挑 0 或沒挑就放第 1 格
             panel = k["panel"] if i else (k["panel"] or 1)
+            if paged:
+                panel = paged[i][1]
             face = k["face"]
             # 模型很愛挑畫畫的動作：句子真的寫到畫畫才用，一篇最多一次
             if face == "draw":
