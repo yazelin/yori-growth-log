@@ -1,1 +1,39 @@
-{}
+{
+  "date": "2026-12-24",
+  "kind": "office",
+  "category": "職場",
+  "title": "冬天需要電扇",
+  "rule": "交換禮物不管抽到什麼，都要說剛好需要。",
+  "panels": [
+    {
+      "scene": "Winter office on Christmas Eve, frost on the window, everyone bundled in thick coats and scarves around a table of wrapped gifts, one small space heater nearby. Xiao-Yun holds up a gift-draw box and coaches Yori. Yori hugs a wrapped present to his chest and nods very hard.",
+      "speaker": "Xiao-Yun",
+      "line": "抽到什麼都說剛好需要。"
+    },
+    {
+      "scene": "Same table. Yori has torn open his present: a tiny handheld electric fan, held up in mittened hands. A-Kai points at himself proudly. Yori looks from the fan to the frosted window, his visible breath drifting past the blades, then stands up with a determined frown and starts pushing up his coat sleeves.",
+      "speaker": "Yori",
+      "line": "現在還不需要。"
+    },
+    {
+      "scene": "Yori drags two more large heaters into place and aims all three inward at the gift table, cranking a dial with full effort. Xiao-Yun and A-Kai happily lean in, warming their open hands, touched by what looks like a kind gesture. The fan sits waiting on the table.",
+      "speaker": "Xiao-Yun",
+      "line": "你好貼心喔。"
+    },
+    {
+      "scene": "Close wide-angle shot. The three heaters glow bright orange. Yori fills the foreground, steaming and dripping with sweat, hair plastered down, coat still zipped to the chin, blasting the tiny fan into his own face with both hands and grinning triumphantly. Behind him A-Kai is melted flat across the table in a T-shirt, and Xiao-Yun fans herself with a gift lid amid a pile of thrown-off coats.",
+      "speaker": "Yori",
+      "line": "剛好需要！"
+    }
+  ],
+  "face_break": "Extreme: beet-red like a boiled shrimp, eyes spinning, huge wobbly victory grin, sweat spraying in sheets.",
+  "technique": "tech-018",
+  "card": {
+    "rule": "收到禮物要說「剛好需要」。",
+    "how": "如果還不需要，就先把天氣弄到需要為止。",
+    "status": "懂錯了",
+    "icon": "小電扇配三台暖爐",
+    "id": "card-001"
+  },
+  "callback": null
+}
