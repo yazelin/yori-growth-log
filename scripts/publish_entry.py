@@ -21,6 +21,7 @@ GEMINI_API_KEY（gmw_ 開頭，看新聞用 gemini-web 的 Google 搜尋；缺�
 """
 import base64, datetime, io, json, os, re, sys, time, urllib.request, zoneinfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from html import escape
 import voice_gate
 import gag_gate
 from net_retry import load_json, urlopen_retry
@@ -634,7 +635,10 @@ def publish(d, image_path=None):
     prev = entries[-1]
     prev_slug = os.path.basename(prev["entry"])
     tpl = open(os.path.join(ROOT, "scripts", "entry_template.html")).read()
-    html = (tpl.replace("{{TITLE_FULL}}", f"{label} — {d['short_title']}")
+    attr = lambda t: escape(" ".join(t.split()), quote=True)   # 分享卡用：放進 content="" 要跳脫引號
+    html = (tpl.replace("{{META_TITLE}}", attr(f"{label} — {d['short_title']}"))
+               .replace("{{META_SUMMARY}}", attr(d["summary"])).replace("{{SLUG}}", slug)
+               .replace("{{TITLE_FULL}}", f"{label} — {d['short_title']}")
                .replace("{{DAY_LABEL}}", label).replace("{{DATE}}", date)
                .replace("{{TITLE_SHORT}}", d["short_title"])
                .replace("{{SUMMARY}}", d["summary"])
