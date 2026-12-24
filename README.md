@@ -33,7 +33,7 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 第四格表情（`face_break`，120 字）、手法（`technique`，20 字，可留空）、新卡（`card`）與舊卡（`callback`，可為空值）。
 卡片編號 `id` 最多 20 字、理解 `rule` 最多 40 字、狀態 `status` 限懂錯了、半懂或懂了。新卡另附學習經過 `how` 60 字與圖示 `icon` 30 字。
 
-優理稿只記錄一眼懂、點頭度和成長，猜中次數供參考。三項 `ENFORCE` 都關閉，備用稿仍用原閘門。
+優理稿只記錄一眼懂、點頭度和成長，不退稿，猜中次數供參考。2026-12-24 量測只有成長分得開（對得上卡片 5／5、對不上 0／5），所以 `ENFORCE` 只開成長；一眼懂（真人 0.42、優理舊稿 0.54）與點頭度（5.67、7.15）分不開，只記錄。備用稿沒有卡片，仍用原閘門。
 量測指令為 `python3 scripts/gag_gate.py --calibrate human=PATH yori=PATH growth_pos=PATH growth_neg=PATH --runs 3`，真人轉寫稿留在私人儲存庫。
 `entries.json` 與兩份鏡像記錄作者 `script_by`、分鏡日期 `script_date`、新卡 `card`、舊卡 `callback` 與審稿結果 `script_gate`。
 備用稿前兩欄為空字串，後三欄為空值。日記頁在四格下方顯示新卡和用上的舊卡，Larch 用今天的新卡作為最後一句。
