@@ -20,7 +20,7 @@ import json, os, re, sys, time, urllib.request
 from net_retry import load_json
 
 LLM_BASE = "https://llm-share.duotify.com/v1"
-MODEL = "deepseek-v4.1-flash:1017"   # llmshare 只用這一個模型
+MODEL = "deepseek-v4.1-flash"   # llmshare 只用這一個模型
 RUNS = 2
 MIN_FUNNY = 5
 

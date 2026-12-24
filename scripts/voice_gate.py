@@ -13,7 +13,7 @@
   python3 scripts/voice_gate.py --calibrate 95,104 --pass 98,102   量審稿人：前者該退、後者該過
   python3 scripts/voice_gate.py --selftest
 
-審稿人：llmshare 的 deepseek-v4.1-flash:1017（金鑰 LLMSHARE_API_KEY）。llmshare 只准用這一個模型，換別的要先問作者。
+審稿人：llmshare 的 deepseek-v4.1-flash（金鑰 LLMSHARE_API_KEY）。llmshare 只准用這一個模型，換別的要先問作者。
 """
 import json, os, re, sys, time, urllib.request
 from net_retry import load_json
@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES_PATH = os.path.join(ROOT, "scripts", "voice_rules.json")
 LLM_BASE = "https://llm-share.duotify.com/v1"
 GEMINI_WEB_BASE = os.environ.get("GEMINI_WEB_BASE_URL", "https://ching-tech.ddns.net/gemini-web").rstrip("/")
-LLMSHARE_MODEL = "deepseek-v4.1-flash:1017"   # llmshare 只准用這一個
+LLMSHARE_MODEL = "deepseek-v4.1-flash"   # llmshare 只准用這一個
 FLAG_TYPES = ["否定鋪墊", "道理收尾", "重述畫面", "排比對仗", "書面腔", "宣告成長", "空話", "其他"]
 
 REVIEW_PROMPT = """你是出版社的資深繁體中文編輯，工作是分辨一段稿子是真人寫的，還是語言模型寫的。
