@@ -206,7 +206,7 @@ def _calibrate_cli(argv):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         sets[name] = data["items"] if isinstance(data, dict) else data   # 檔案可以帶 note
-    stats = calibrate(sets, args.runs, workers=6)
+    stats = calibrate(sets, args.runs, workers=2)   # 閘道有每分鐘上限，開多會一直 429
     print(json.dumps({"stats": stats, "separates": separates(stats)}, ensure_ascii=False, indent=2))
 
 
