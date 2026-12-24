@@ -1,6 +1,6 @@
 name: 題材設定檔自動合併
 
-# Yori（yori-agent 的 prefs-pr）每天開 yori/prefs-<YYYYMMDD> 分支的 PR，更新題材設定檔或分鏡檔。
+# Yori（yori-agent 的 prefs-pr）每天開 yori/prefs-<YYYYMMDD> 分支的 PR，送題材設定檔、分鏡檔，或他做好的一篇作品（文字＋每頁的圖）。
 # 分支名對、只改允許的檔案、check_prefs.py 通過才 squash 合併；任一條不符就在 PR 留言說明、不合併。
 on:
   pull_request:
@@ -28,12 +28,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: 只能改題材設定檔與分鏡檔
+      - name: 只能改優理自己的檔案
         run: |
           files="$RUNNER_TEMP/changed"
           git diff --no-renames --name-only origin/main...HEAD > "$files"
-          if [ ! -s "$files" ] || grep -Fvx -e scripts/topic_prefs.json -e scripts/yori_script.json "$files"; then
-            echo "只能改題材設定檔與分鏡檔，至少改一個檔案。" > "$RUNNER_TEMP/reason.md"
+          if [ ! -s "$files" ] || grep -Evx 'scripts/(topic_prefs|yori_script|yori_piece)\.json|docs/assets/pieces/[0-9]{4}-[0-9]{2}-[0-9]{2}/p[1-8]\.webp' "$files"; then
+            echo "只能改題材設定檔、分鏡檔、作品檔與作品的圖，至少改一個檔案。" > "$RUNNER_TEMP/reason.md"
             exit 1
           fi
 
@@ -44,6 +44,10 @@ jobs:
           while IFS= read -r file; do
             if [ ! -f "$file" ] || [ -L "$file" ]; then
               echo "$file 必須是一般檔案。" >> "$reason"
+            elif [[ "$file" == docs/assets/pieces/* ]]; then
+              # 圖跟著作品檔一起檢查；只送圖、或圖的日期跟作品檔對不上，不合併
+              d=$(python3 -c 'import json;print(json.load(open("scripts/yori_piece.json"))["date"])' 2>/dev/null || true)
+              grep -Fxq scripts/yori_piece.json "$RUNNER_TEMP/changed" && [[ "$file" == "docs/assets/pieces/$d/"* ]] || echo "$file 沒有對應的作品檔。" >> "$reason"
             elif ! python3 scripts/check_prefs.py "$file" > "$RUNNER_TEMP/check.log" 2>&1; then
               echo "$file 沒過規格檢查，不自動合併。" >> "$reason"
               cat "$RUNNER_TEMP/check.log" >> "$reason"
