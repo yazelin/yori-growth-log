@@ -2006,5 +2006,44 @@
     "inspiration": "下班路邊，阿凱和小芸對大貨車比拉喇叭手勢，喇叭真的響了，兩人僵住三秒，優理在旁數秒，主任才說可以尖叫了。",
     "comic": "Title banner text: 「要不要比一下」\nEnglish storyboard, same winter evening sidewalk beside a large idling cargo truck, four panels. Panel 1: medium-wide shot; A-Kai (baby-faced man in his mid 20s, average height, slim, short messy black hair, round black glasses, navy zip hoodie over a cream shirt, khaki pants, navy sneakers) grins and pulls an imaginary horn cord toward the truck; Xiao-Yun (woman in her late 20s, a little shorter than A-Kai, shoulder-length wavy brown hair with a gold hair clip on her left side, mustard cardigan over a cream blouse, long brown skirt, black flats, small wristwatch) joins him; Yori stands behind holding a convenience-store bag and watches. Xiao-Yun says 「要不要比一下？」. Panel 2: medium shot; the truck horn blasts from the cab with a big 「叭——」; A-Kai and Xiao-Yun freeze with hands still in the air, eyes wide; Yori looks between them and the truck, deadpan. A-Kai says 「真的響了？」. Panel 3: wide shot, time frozen; A-Kai and Xiao-Yun are petrified, the Director (man in his 50s, the tallest and heavyset, balding with short grey hair on the sides, white shirt with rolled-up sleeves, navy lanyard with an ID badge, grey trousers, brown leather shoes, always holding a brown clipboard) also freezes with clipboard raised; Yori holds up fingers and three oversized numerals 3, 2, 1 grow in the air; no dialogue. Panel 4: low-angle wide shot; the Director says 「可以尖叫了。」; A-Kai and Xiao-Yun scream with tiny 「啊——」 mouths, startling the driver in the cab, who jerks and accidentally hits the horn; a giant 「叭——」 fills the panel as the largest sound effect; Yori covers his ears with a flat expression; the Director's clipboard tilts.",
     "pick": "下班路邊，阿凱和小芸對大貨車比拉喇叭手勢，喇叭真的響了，兩人僵住三秒，優理在旁數秒，主任才說可以尖叫了。"
+  },
+  {
+    "day": 143,
+    "date": "2026-12-25",
+    "title": "Day 0143 — 我到了，你慢慢來",
+    "entry": "docs/entries/day-0143.html",
+    "entry_markdown": "docs/entries/day-0143.md",
+    "image": "docs/assets/day-0143-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0143",
+    "short_title": "我到了，你慢慢來",
+    "summary": "阿德很快就回了：「我也到了，在找停車位。",
+    "category": "圖文",
+    "inspiration": "",
+    "comic": "",
+    "script_by": "yori",
+    "script_date": "2026-12-25",
+    "card": null,
+    "callback": null,
+    "script_gate": null,
+    "pages": [
+      "docs/assets/pieces/2026-12-25/p1.webp",
+      "docs/assets/pieces/2026-12-25/p2.webp",
+      "docs/assets/pieces/2026-12-25/p3.webp",
+      "docs/assets/pieces/2026-12-25/p4.webp",
+      "docs/assets/pieces/2026-12-25/p5.webp",
+      "docs/assets/pieces/2026-12-25/p6.webp"
+    ],
+    "page_texts": [
+      "「我到了，你慢慢來。」\n\n其實還有四站。",
+      "「我也到了，在門口。」\n\n其實也還在車上。",
+      "叮咚\n\n「我也到了，在門口。」",
+      "「你不是到了？」\n\n「你不是在門口？」",
+      "「阿德問我們到了沒。」\n\n「說到了。」",
+      "優理想問\n「說我到了的時候，你人在哪？」\nA 還在床上\nB 還在車上\nC 在找停車位，但沒有車\nD 真的到了，只有我"
+    ],
+    "learned": "人類說「我到了」，意思是心到了，身體還有四站。兩個人同時被抓到，就會變成同一隊。",
+    "form": "短漫畫，六頁",
+    "pick": ""
   }
 ]
