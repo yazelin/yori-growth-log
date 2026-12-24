@@ -12,8 +12,16 @@
 
 審稿人出錯時回 None，呼叫端當成沒審、照常往下走（這道閘門不擋發佈）。
 
-2026-12 新判準：一眼懂、點頭度、成長。ENFORCE 只開啟已驗證能區分的項目，
-全關時優理稿只記錄，備用稿沿用舊閘門。猜中次數在新判準只供參考。
+2026-12 新判準：一眼懂、點頭度、成長。ENFORCE 只開啟已驗證能區分的項目。
+優理稿一律只記錄、不退稿；一眼懂與點頭度都沒開時，備用稿沿用舊閘門。猜中次數在新判準只供參考。
+2026-12-24 量測（每則審三次；真人 12 則是 xkcd 意譯，成長兩組是手寫樣本）：
+  組          n   clear_rate nod_mean growth_rate guessed_rate funny_mean
+  human       12  0.42       5.67     -           0.25         5.42
+  yori 舊稿   13  0.54       7.15     -           0.26         6.08
+  broken      12  0.08       5.08     -           0.08         3.92
+  growth_pos  5   1.00       7.80     1.00        0.40         6.00
+  growth_neg  5   1.00       7.20     0.00        0.60         6.00
+一眼懂與點頭度分不開真人稿和優理舊稿（舊稿還比較高），只記錄不擋；只有成長分得開。
   python3 scripts/gag_gate.py --calibrate human=human.json yori=yori.json --runs 3
 
 本機用法：
@@ -97,7 +105,7 @@ def feedback(v):
     return "\n".join(lines)
 
 
-ENFORCE = {"clear": False, "nod": False, "growth": False}
+ENFORCE = {"clear": False, "nod": False, "growth": True}
 MIN_NOD = 6
 SEP_CLEAR = 0.3
 SEP_NOD = 1.5
@@ -137,14 +145,14 @@ def judge_v2(script, card=None, callback=None, runs=RUNS, ask=_ask):
     clear = all(v["clear"] for v in got)
     nod = min(v["nod"] for v in got)
     growth = all(v["growth"] for v in got) if card is not None else None
-    passed = {"clear": clear, "nod": nod >= MIN_NOD, "growth": growth is True}
+    passed = {"clear": clear, "nod": nod >= MIN_NOD, "growth": growth is not False}   # 沒有卡片的備用稿不看成長
     return {"clear": clear, "nod": nod, "growth": growth, "runs": len(got),
             "guessed": sum(v["guessed"] for v in got), "funny": min(v["funny"] for v in got),
             "why": [v["why"] for v in got], "ok": all(passed[k] for k in passed if ENFORCE[k])}
 
 
 def judge_auto(script, ask=_ask):
-    gate = judge_v2 if any(ENFORCE.values()) else judge
+    gate = judge_v2 if ENFORCE["clear"] or ENFORCE["nod"] else judge   # 備用稿沒有卡片，只開成長時仍用舊閘門
     return gate(script) if ask is _ask else gate(script, ask=ask)
 
 

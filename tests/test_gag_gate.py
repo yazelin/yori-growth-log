@@ -18,9 +18,16 @@ class GateTest(unittest.TestCase):
 
     def test_v2_ok_follows_enforce(self):
         for key in (None, "clear", "nod", "growth"):
-            with mock.patch.dict(gag_gate.ENFORCE, {key: True} if key else {}):
+            with mock.patch.dict(gag_gate.ENFORCE, {k: k == key for k in gag_gate.ENFORCE}):
                 v = gag_gate.judge_v2("x", card={"rule":"r"}, runs=1, ask=fake([dict(V, growth=False)]))
                 self.assertEqual(v["ok"], key is None)
+
+    def test_growth_only_does_not_touch_fallback(self):
+        with mock.patch.dict(gag_gate.ENFORCE, {"clear": False, "nod": False, "growth": True}):
+            with mock.patch.object(gag_gate, "judge") as old:
+                self.assertIs(gag_gate.judge_auto("x"), old.return_value)
+            v = gag_gate.judge_v2("x", runs=1, ask=fake([V]))
+            self.assertTrue(v["ok"])
 
     def test_prompts(self):
         for card in (None, {"rule":"新卡"}):
