@@ -55,6 +55,7 @@ class PublishTest(unittest.TestCase):
                 m["write_comic"].return_value = dict(category="職場", image_prompt="x")
                 d = p.auto_write([dict(day=999,label="x",short_title="x")])
                 prompt = m["gemini_text"].call_args.args[0]
+                self.assertIn("Xiao-Yun＝小芸",prompt)
                 if script:
                     m["write_comic"].assert_not_called()
                     m["fetch_news"].assert_not_called()
