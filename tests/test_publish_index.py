@@ -72,6 +72,17 @@ class PublishIndexTest(unittest.TestCase):
             self.assertIn(anchor, idx)
         self.assertNotRegex(idx, r"Day 0000–\d{4} entries")   # 舊版的英文篇數徽章已拿掉，篇數改由 JS 算
 
+    def test_entry_has_share_card(self):
+        """貼到 FB、LINE 要有標題、摘要與圖；摘要裡的引號不能弄壞標籤。"""
+        with mock.patch.dict(ENTRY, {"summary": '他說"好"，就走了。'}):
+            self._publish()
+        h = open(os.path.join(self.tmp, "docs", "entries", f"{self.slug}.html")).read()
+        head = h[:h.index("</head>")]
+        self.assertNotIn("{{", head)
+        self.assertIn('<meta property="og:description" content="他說&quot;好&quot;，就走了。">', head)
+        self.assertIn(f'assets/{self.slug}-yori-growth-log.webp">', head)
+        self.assertIn(f'<link rel="canonical" href="https://yazelin.github.io/yori-growth-log/entries/{self.slug}.html">', head)
+
     def test_missing_anchor_stops_before_writing_any_file(self):
         p = os.path.join(self.tmp, "docs", "index.html")
         open(p, "w").write("<html><body>改壞的首頁</body></html>")
