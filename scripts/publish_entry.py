@@ -17,11 +17,13 @@ GEMINI_API_KEY（gmw_ 開頭，看新聞用 gemini-web 的 Google 搜尋；缺�
 改成每天從新聞拿靈感（照格莉奇日記與 catime 的做法）、題材分類加冷卻、範本固定用
 幾篇風格差異大的舊作、圖改回四格漫畫。
 相依：Pillow（PNG→webp）。圖的參考錨是 scripts/style-anchor-*.jpg（已縮 1024）。
+2026-12 起：有優理的分鏡就照它畫，閘門只記錄。沒有可用分鏡就照題材單或新聞寫稿。
 任何一步失敗就整篇不發（exit 1），不會留半套檔案。
 """
 import base64, datetime, io, json, os, re, sys, time, urllib.request, zoneinfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voice_gate
+from html import escape
 import gag_gate
 from net_retry import load_json, urlopen_retry
 import check_prefs
@@ -32,7 +34,7 @@ IMG_BASE = "https://ching-tech.ddns.net/codex-image"
 LLM_BASE = "https://llm-share.duotify.com/v1"
 # 2026-10-01 從 kimi-k2.6 換成 deepseek-v4.1-flash：六個模型同題比較，它 36 秒寫完、引用的便條全對得上帳本；
 # kimi 要 225 秒，還寫出前後矛盾的一篇（比較稿在 yaze-journal wednesday-live/素材-1007/優理寫稿比較-1001.md）
-TEXT_MODEL = os.environ.get("TEXT_MODEL", "deepseek-v4.1-flash")
+TEXT_MODEL = "deepseek-v4.1-flash"
 GEMINI_WEB_BASE = os.environ.get("GEMINI_WEB_BASE_URL", "https://ching-tech.ddns.net/gemini-web").rstrip("/")
 DRY = os.environ.get("DRY_RUN") == "1"
 # 題材分類：最近 COOLDOWN 篇用過的分類當天不能再選。開發日誌只給 Day 0000–0024 那段舊紀錄用。
@@ -387,21 +389,22 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
         if rnd == 1:
             print("四格候選：", json.dumps(c.get("candidates"), ensure_ascii=False),
                   "\n選：", c.get("pick_reason", ""), file=sys.stderr)
-        v = gag_gate.judge(f"Title banner text: 「{c['banner']}」\n{c['image_prompt']}")
+        v = gag_gate.judge_auto(f"Title banner text: 「{c['banner']}」\n{c['image_prompt']}")
         if v is None:                      # 審稿人出錯：當成沒審，用這一稿
             c["gag_judge"] = {"rounds": rnd, "passed": None}
             best = (None, c)
             break
+        guessed = v["guessed"] if "clear" in v else len(v["hits"])
         print(f"四格閘門第 {rnd} 稿〈{c['banner']}〉：{'過' if v['ok'] else '退回'}，"
-              f"被猜中 {len(v['hits'])}/{v['runs']}，分數 {v['funny']}", file=sys.stderr)
-        c["gag_judge"] = {"rounds": rnd, "passed": v["ok"], "guessed": len(v["hits"]), "funny": v["funny"]}
-        key = (len(v["hits"]), -v["funny"])
+              f"被猜中 {guessed}/{v['runs']}，分數 {v['funny']}", file=sys.stderr)
+        c["gag_judge"] = {"rounds": rnd, "passed": v["ok"], "guessed": guessed, "funny": v["funny"]}
+        key = (not v["ok"], -v["nod"]) if "clear" in v else (guessed, -v["funny"])
         if best is None or best[0] is None or key < best[0]:
             best = (key, c)
         if v["ok"]:
             break
         extra = (f"\n\n## 上一稿被編輯退回\n標題：{c['banner']}\n{c['image_prompt']}\n"
-                 + gag_gate.feedback(v))
+                 + gag_gate.feedback_auto(v))
     c = best[1]
     c["gag_judge"]["rounds"] = rnd
     c["category"] = settle_category(c.get("category"), allowed)
@@ -412,6 +415,58 @@ def write_comic(news, allowed, recent_titles="", craft=None, recent_gags=(), pre
         c["inspiration"] = pick["idea"]
     return c
 
+SCRIPT_PATH = os.path.join(ROOT, "scripts", "yori_script.json")
+
+
+def load_script(path=SCRIPT_PATH):
+    try:
+        with open(path, encoding="utf-8") as f:
+            script = json.load(f)
+        errors = check_prefs.check_script(script)
+        if errors or not script:
+            raise ValueError("、".join(errors) or "尚無分鏡")
+        return script
+    except (OSError, ValueError) as e:
+        print(f"略過分鏡檔：{e}", file=sys.stderr)
+        return None
+
+
+def usable_script(script, entries, today=None):
+    if not script:
+        return None
+    now = datetime.date.fromisoformat(today or taipei_today())
+    if script["date"] not in (now.isoformat(), (now - datetime.timedelta(days=1)).isoformat()):
+        return None
+    if any(e.get("script_date") == script["date"] for e in entries):
+        return None
+    return script
+
+
+def script_to_comic(script, members):
+    banner = fix_punct(script["title"])
+    panels = []
+    for n, panel in enumerate(script["panels"], 1):
+        text = f"Panel {n}: {panel['scene']}"
+        if panel["line"]:
+            if panel["speaker"]:
+                text += f" {panel['speaker']} says:"
+            text += f" 「{panel['line']}」"
+        panels.append(text)
+    scenes = "\n".join(panels)
+    for member in members:
+        name = member["en"]
+        scenes = re.sub(r"\b" + re.escape(name) + r"\b", lambda m: f"{name}（{member['look']}）",
+                        scenes, count=1)
+    prompt = f"Title banner text: 「{banner}」\n{scenes} Face break: {script['face_break']}"
+    return dict(category=script["category"], inspiration=script["rule"], banner=banner,
+                image_prompt=prompt, script_by="yori", script_date=script["date"],
+                technique=script["technique"], card=script["card"], callback=script["callback"])
+
+
+def gate_script(comic):
+    return gag_gate.judge_v2(comic["image_prompt"], card=comic["card"], callback=comic["callback"])
+
+
 def auto_write(entries):
     guide = open(os.path.join(ROOT, "YORI_VOICE_GUIDE.md")).read()
     # 2026-11-13 起不寫「今天的小方法」和創作筆記的「可轉化」（都是教學用途），範本裡有的先拿掉
@@ -421,18 +476,25 @@ def auto_write(entries):
         for e in entries if e["day"] in FEWSHOT_DAYS)
     day = entries[-1]["day"] + 1
     recent_titles = "\n".join(f"- {e['label']}：{e['short_title']}" for e in entries[-14:])
-    used = [e.get("inspiration") for e in entries if e.get("inspiration")]
-    prefs = load_prefs()
-    pick = usable_pick(prefs, entries)
-    news = [] if pick else fetch_news(used)   # 照題材單畫的日子不看新聞
-    allowed = allowed_categories(entries)
+    script = usable_script(load_script(), entries)
     craft = load_craft()
     if datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Taipei")).day == 1:   # 每月 1 號把審稿心得折成原則
         craft = fold_craft(craft)
-    recent_gags = [n.get("gag_type") for n in craft["notes"][-3:] if n.get("gag_type")]
-    if pick:
-        print(f"今天照優理的題材單畫：{pick['idea']}", file=sys.stderr)
-    comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=prefs, pick=pick)
+    if script:
+        print(f"今天照優理的分鏡畫：{script['title']}", file=sys.stderr)
+        with open(os.path.join(ROOT, "scripts", "cast.json"), encoding="utf-8") as f:
+            comic = script_to_comic(script, json.load(f)["members"])
+        comic["script_gate"] = gate_script(comic)
+    else:
+        used = [e.get("inspiration") for e in entries if e.get("inspiration")]
+        prefs = load_prefs()
+        pick = usable_pick(prefs, entries)
+        news = [] if pick else fetch_news(used)   # 照題材單畫的日子不看新聞
+        allowed = allowed_categories(entries)
+        recent_gags = [n.get("gag_type") for n in craft["notes"][-3:] if n.get("gag_type")]
+        if pick:
+            print(f"今天照優理的題材單畫：{pick['idea']}", file=sys.stderr)
+        comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=prefs, pick=pick)
     comic_block = ("## 今天的四格（已經定稿，日記照它的劇情與對白寫）\n"
                    + (f"靈感：{comic['inspiration']}\n" if comic.get("inspiration") else "")
                    + comic["image_prompt"])
@@ -441,6 +503,12 @@ def auto_write(entries):
             "圖文短文寫 250 到 400 字、分三到四段，只講這個場面："
             "寫出四格裡畫不出來的部分，像是優理當下注意到哪個小地方、心裡閃過什麼念頭、差點做了什麼，"
             "還有旁人的小動作。最後一句停在場面裡的一個動作、一句話或一個反應。")
+    if script:
+        card = comic["card"]
+        comic_block += f"\n今天優理學到的卡片：「{card['rule']}」（{card['status']}）"
+        if comic["callback"]:
+            comic_block += f"\n他用上的舊卡：「{comic['callback']['rule']}」"
+        task += "最後一段提到優理今天學到（或以為學到）的這件事，用他自己的理解寫。"
     prompt = f"""你是優理（Yori），森林宇宙的數位學徒，Day 0025 起轉為圖文作家，
 現在每天畫一則四格漫畫，題材是時事、日常和腦洞，挑最好笑的那一刻畫下來。
 Day 0034 起你搬到雲上住，日記由你自己每天寫。每篇日記的主角作品是一則四格漫畫。
@@ -477,7 +545,10 @@ Day 0034 起你搬到雲上住，日記由你自己每天寫。每篇日記的�
                 raw = re.sub(r"^```json\s*|\s*```$", "", gemini_text(p).strip())
                 d = json.loads(raw, strict=False)
                 d.update(category=comic["category"], inspiration=comic.get("inspiration", ""),
-                         image_prompt=comic["image_prompt"], pick=comic.get("pick", ""))
+                         image_prompt=comic["image_prompt"], pick=comic.get("pick", ""),
+                         script_by=comic.get("script_by", ""), script_date=comic.get("script_date", ""),
+                         technique=comic.get("technique", ""), card=comic.get("card"),
+                         callback=comic.get("callback"), script_gate=comic.get("script_gate"))
                 assert all(k in d and str(d[k]).strip() for k in ENTRY_FIELDS)
                 assert "## 今日作品" in d["body_md"]
                 return fix_entry(d)
@@ -605,6 +676,18 @@ def update_index(idx, d, label, slug, date, img_name):
             f'<a class="read" href="entries/{slug}.html">讀這一天 →</a></div></article>')
     return idx.replace('<div class="grid">', '<div class="grid">' + card, 1)
 
+def card_html(d):
+    card = d.get("card")
+    if d.get("script_by") != "yori" or not card:
+        return ""
+    text = ('<aside class="yori-card"><p class="by">今天照優理的分鏡畫</p>'
+            f'<p class="card">今天的卡片：「{escape(card["rule"])}」'
+            f'<span>（{escape(card["status"])}）</span></p>')
+    if d.get("callback"):
+        text += f'<p class="callback">用上舊卡：「{escape(d["callback"]["rule"])}」</p>'
+    return text + "</aside>"
+
+
 def publish(d, image_path=None):
     entries = load_entries()
     day = entries[-1]["day"] + 1
@@ -634,6 +717,9 @@ def publish(d, image_path=None):
     prev = entries[-1]
     prev_slug = os.path.basename(prev["entry"])
     tpl = open(os.path.join(ROOT, "scripts", "entry_template.html")).read()
+    card = card_html(d)
+    if not card:
+        tpl = re.sub(r"^\.yori-card.*\n", "", tpl, flags=re.M)
     html = (tpl.replace("{{TITLE_FULL}}", f"{label} — {d['short_title']}")
                .replace("{{DAY_LABEL}}", label).replace("{{DATE}}", date)
                .replace("{{TITLE_SHORT}}", d["short_title"])
@@ -641,7 +727,8 @@ def publish(d, image_path=None):
                .replace("{{IMG_NAME}}", img_name).replace("{{ALT}}", d["alt"])
                .replace("{{BODY_HTML}}", md2html(d["body_md"]))
                .replace("{{OLDER_FILE}}", prev_slug)
-               .replace("{{OLDER_LABEL}}", prev["label"]))
+               .replace("{{OLDER_LABEL}}", prev["label"])
+               .replace("{{CARD_HTML}}", card))
     open(os.path.join(ROOT, "docs", "entries", f"{slug}.html"), "w").write(html)
 
     # 4) 前一篇的 entry-nav 換成 newer 連結
@@ -663,6 +750,8 @@ def publish(d, image_path=None):
                     "short_title": d["short_title"], "summary": d["summary"],
                     "category": d.get("category", ""), "inspiration": d.get("inspiration", ""),
                     "comic": d.get("image_prompt", ""),   # 存劇本，日後才能回頭分析哪篇笑點沒成立
+                    "script_by": d.get("script_by", ""), "script_date": d.get("script_date", ""),
+                    "card": d.get("card"), "callback": d.get("callback"), "script_gate": d.get("script_gate"),
                     "pick": d.get("pick", "")})           # 照 Yori 的哪張題材單畫的（沒有就空字串），他隔天檢討用
     blob = json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
     for p in ("docs/entries.json", "docs/manifest.json", "manifest.json"):

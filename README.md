@@ -24,6 +24,20 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 
 機制：`.github/workflows/daily-entry.yml` 每天台北 21:30 跑 `scripts/publish_entry.py`：
 
+產線優先讀 `scripts/yori_script.json`，空物件 `{}` 表示沒有分鏡。只採用台北今天或昨天寫的辦公室篇，
+依歷次 `script_date` 去重。採用時跳過下列第一、二步，直接照分鏡畫成兩列兩欄的四格，日記最後一段寫優理自己的理解。
+沒有可用分鏡時沿用題材單或新聞流程。
+
+分鏡整份最多 4000 字，包含日期（`date`）、篇型（`kind` 限 `office`）、分類（`category`）、標題（`title`，8 字）、
+潛規則（`rule`，40 字）、四格（`panels`，每格畫面 `scene` 400 字、說話者 `speaker` 限班底或留空、台詞 `line` 20 字）、
+第四格表情（`face_break`，120 字）、手法（`technique`，20 字，可留空）、新卡（`card`）與舊卡（`callback`，可為空值）。
+卡片編號 `id` 最多 20 字、理解 `rule` 最多 40 字、狀態 `status` 限懂錯了、半懂或懂了。新卡另附學習經過 `how` 60 字與圖示 `icon` 30 字。
+
+優理稿只記錄一眼懂、點頭度和成長，猜中次數供參考。三項 `ENFORCE` 都關閉，備用稿仍用原閘門。
+量測指令為 `python3 scripts/gag_gate.py --calibrate human=PATH yori=PATH growth_pos=PATH growth_neg=PATH --runs 3`，真人轉寫稿留在私人儲存庫。
+`entries.json` 與兩份鏡像記錄作者 `script_by`、分鏡日期 `script_date`、新卡 `card`、舊卡 `callback` 與審稿結果 `script_gate`。
+備用稿前兩欄為空字串，後三欄為空值。日記頁在四格下方顯示新卡和用上的舊卡，Larch 用今天的新卡作為最後一句。
+
 1. 看熱門找靈感：透過 gemini-web 的 Google 搜尋，找今天台灣網路上大家在聊的事（熱門話題、迷因、節日、天氣、
    美食與新品、運動、影視、科技新品、國際怪新聞；避開戰爭、恐攻、政治爭議、暴力犯罪、有傷亡的災難，AI 與大公司最多一則），
    挑一則有畫面、能好笑的，轉成優理和班底身邊的一個小場面（不照抄、不評論新聞）。2026-12-10 起場景不限辦公室：
@@ -45,7 +59,7 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
    寫四格時從這四位挑一到兩位；畫圖時多帶一張角色表 `scripts/cast-anchor.jpg` 當參考。外貌描述照角色表寫，改造型要重畫角色表。
    `private` 欄位是角色背景，不送進寫四格的提示詞。
    長進靠這份檔案累積，日記本身不寫分鏡、笑點設計、Yaze 看稿這類幕後話。審稿失敗不擋發佈。
-3. 寫稿：llmshare 閘道（預設 deepseek-v4.1-flash，2026-10-01 從 kimi-k2.6 換過來，可用環境變數 TEXT_MODEL 覆蓋），餵語氣規範、三篇固定範本（Day 0027／0030／0033）、
+3. 寫稿：llmshare 閘道（固定使用 deepseek-v4.1-flash），餵語氣規範、三篇固定範本（Day 0027／0030／0033）、
    最近十四天標題。題材分類（2026-12-10 起）：時事、日常、腦洞、職場、寓言，有冷卻：最近兩篇用過的分類當天不選
    （五個分類冷卻三篇只剩兩個能選，時事會被擋太多天）。舊篇的分類（信件、檔案、待辦與時間、會議與溝通、工具與電腦、
    休息與心情）資料不改，冷卻與首頁篩選照 `LEGACY_CATEGORY` 對到新分類：前五個歸職場、休息與心情歸日常。
@@ -79,8 +93,7 @@ Yori / 優理是一位正在學會「有理」的 apprentice。他會犯錯、�
 題材偏好（`scripts/topic_prefs.json`，2026-12-06 起）：Yori 的社群帳號（另一個私人 repo 裡的程式）每天台北 20:00
 把最近七天的讀者留言改寫成匿名的漫畫題材（`inspirations`，不放留言原文與帳號，每則 60 字內、最多十則），週日另外看這週的讚與留言，
 改 `prefer`（想多畫）、`avoid`（先不畫）與 `next_week`（這週想試什麼）。它用分支 `yori/prefs-<YYYYMMDD>` 開 PR，
-`.github/workflows/prefs-automerge.yml` 確認只改這一個檔、`scripts/check_prefs.py` 規格檢查通過（只能有五個鍵、
-各欄位長度上限、任何欄位不能有 @）才 squash 合併，不符就在 PR 留言說明。寫四格時把偏好放進提示，
+`.github/workflows/prefs-automerge.yml` 只接受題材設定檔與分鏡檔，至少改一個，逐檔通過 `scripts/check_prefs.py` 檢查才 squash 合併，不符就在 PR 留言說明。寫四格時把偏好放進提示，
 `inspirations` 當新聞以外的第二個靈感來源（一則新聞或一則讀者題材挑一個）；檔案不在或不合規格就照舊寫。
 題材單（`pick`，2026-12-10 起，選填）：Yori 每晚 20:00 看完前幾篇的讚與留言數、產線的手藝筆記和他自己的經驗後，
 寫一張「明天想畫什麼」：`idea`（題材，60 字內）、`why`（為什麼，100 字內）、`try`（想試的手法，60 字內）、`written`（台北日期）。

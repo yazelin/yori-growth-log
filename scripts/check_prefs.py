@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""題材設定檔（scripts/topic_prefs.json）的規格檢查。
+"""題材設定檔與分鏡檔的規格檢查。
 
-Yori（yori-agent 的 prefs-pr）每天開 PR 改這個檔，prefs-automerge.yml 先跑這支，過了才自動合併。
+Yori（yori-agent 的 prefs-pr）每天開 PR 更新設定或分鏡，prefs-automerge.yml 先跑這支，過了才自動合併。
 這是公開 repo：讀者帳號一律不能進來，所以任何欄位含 @ 都退回。
 用法：python3 scripts/check_prefs.py scripts/topic_prefs.json（沒問題回 0，有問題印出原因、回 1）
 """
-import json, re, sys
+import datetime, json, re, sys
 
 KEYS = ["prefer", "avoid", "tone", "next_week", "inspirations"]
 OPTIONAL = ["pick"]   # 2026-12-10 起：Yori 每晚寫的題材單（明天想畫什麼）
@@ -61,9 +61,76 @@ def check(d):
     return errs
 
 
+SCRIPT_KEYS = ["date", "kind", "category", "title", "rule", "panels", "face_break", "technique", "card", "callback"]
+SCRIPT_KINDS = ["office"]
+SCRIPT_CATEGORIES = ["時事", "日常", "腦洞", "職場", "寓言"]  # 跟 publish_entry.CATEGORIES 同步
+SPEAKERS = ["", "Yori", "A-Kai", "Xiao-Yun", "Sister Zhou", "the Director"]
+CARD_STATUS = ["懂錯了", "半懂", "懂了"]
+SCRIPT_LIMITS = {"title": 8, "rule": 40, "scene": 400, "line": 20, "face_break": 120,
+                 "technique": 20, "card_id": 20, "card_rule": 40, "card_how": 60, "card_icon": 30}
+SCRIPT_MAX_CHARS = 4000
+
+
+def check_script(d):
+    if d == {}:
+        return []
+    if not isinstance(d, dict) or set(d) != set(SCRIPT_KEYS):
+        return ["分鏡欄位不符"]
+    errs = []
+    raw = json.dumps(d, ensure_ascii=False)
+    if len(raw) > SCRIPT_MAX_CHARS:
+        errs.append(f"分鏡超過 {SCRIPT_MAX_CHARS} 字")
+    if re.search(r"[@＠]|http|www\.|://", raw, re.I):
+        errs.append("分鏡含帳號標記或網址")
+    try:
+        date = d["date"]
+        if not isinstance(date, str) or datetime.date.fromisoformat(date).isoformat() != date:
+            raise ValueError
+    except ValueError:
+        errs.append("日期須為有效的 YYYY-MM-DD")
+    if d["kind"] not in SCRIPT_KINDS or d["category"] not in SCRIPT_CATEGORIES:
+        errs.append("篇型或分類不符")
+
+    def field(obj, key, prefix=""):
+        value = obj[key]
+        limit = SCRIPT_LIMITS[prefix + key]
+        if not isinstance(value, str) or len(value) > limit or (key not in ("line", "technique") and not value.strip()):
+            errs.append(f"{prefix}{key} 格式不符或超過 {limit} 字")
+
+    for key in ("title", "rule", "face_break", "technique"):
+        field(d, key)
+    panels = d["panels"]
+    if not isinstance(panels, list) or len(panels) != 4:
+        errs.append("分鏡須有四格")
+    else:
+        for n, panel in enumerate(panels, 1):
+            if not isinstance(panel, dict) or set(panel) != {"scene", "speaker", "line"}:
+                errs.append(f"第 {n} 格欄位不符")
+                continue
+            if panel["speaker"] not in SPEAKERS:
+                errs.append(f"第 {n} 格說話者不在班底內")
+            field(panel, "scene")
+            field(panel, "line")
+    for key in ("card", "callback"):
+        card = d[key]
+        if key == "callback" and card is None:
+            continue
+        fields = {"id", "rule", "status"}
+        if key == "card":
+            fields.update(("how", "icon"))
+        if not isinstance(card, dict) or set(card) != fields:
+            errs.append(f"{key} 欄位不符")
+            continue
+        if card["status"] not in CARD_STATUS:
+            errs.append(f"{key} 狀態不符")
+        for name in sorted(fields - {"status"}):
+            field(card, name, "card_")
+    return errs
+
+
 def main(argv):
     if len(argv) != 2:
-        print("用法：check_prefs.py <topic_prefs.json>")
+        print("用法：check_prefs.py <topic_prefs.json 或 yori_script.json>")
         return 2
     try:
         with open(argv[1], encoding="utf-8") as f:
@@ -71,11 +138,12 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f"讀不了 {argv[1]}：{e}")
         return 1
-    errs = check(d)
+    script = str(argv[1]).endswith("yori_script.json")
+    errs = check_script(d) if script else check(d)
     for e in errs:
         print(e)
     if not errs:
-        print("題材設定檔檢查通過")
+        print("分鏡檔檢查通過" if script else "題材設定檔檢查通過")
     return 1 if errs else 0
 
 
