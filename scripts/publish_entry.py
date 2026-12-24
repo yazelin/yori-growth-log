@@ -314,6 +314,11 @@ GAG_RULES = """## 四格笑點怎麼寫
 - 第四格只靠畫面和一個反應就成立嗎？
 - 只看四格、沒讀日記的陌生人會笑嗎？"""
 
+def cast_names():
+    """分鏡用英文名，日記要用中文名；沒給對照時 Xiao-Yun 會被寫成「小雲」。"""
+    with open(os.path.join(ROOT, "scripts", "cast.json"), encoding="utf-8") as f:
+        return "人物的中文名照這裡寫：" + "、".join(f"{m['en']}＝{m['name']}" for m in json.load(f)["members"]) + "、Yori＝優理。"
+
 def cast_block():
     """固定班底（scripts/cast.json）：四格裡的同事從這幾位挑，外貌照 look 寫進分鏡。"""
     cast = json.load(open(os.path.join(ROOT, "scripts", "cast.json"), encoding="utf-8"))["members"]
@@ -497,7 +502,7 @@ def auto_write(entries):
         comic = write_comic(news, allowed, recent_titles, craft, recent_gags, prefs=prefs, pick=pick)
     comic_block = ("## 今天的四格（已經定稿，日記照它的劇情與對白寫）\n"
                    + (f"靈感：{comic['inspiration']}\n" if comic.get("inspiration") else "")
-                   + comic["image_prompt"])
+                   + comic["image_prompt"] + "\n" + cast_names())
     task = (f"寫 Day {day:04d} 的日記，主角作品是上面那則已定稿的四格。"
             "日記講的是今天這個場面：優理看到什麼、怎麼想、做了什麼。"
             "圖文短文寫 250 到 400 字、分三到四段，只講這個場面："
