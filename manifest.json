@@ -2017,7 +2017,7 @@
     "status": "cloud-auto",
     "label": "Day 0143",
     "short_title": "我到了，你慢慢來",
-    "summary": "阿德很快就回了：「我也到了，在找停車位。",
+    "summary": "「我到了，你慢慢來。」其實還有四站。",
     "category": "圖文",
     "inspiration": "",
     "comic": "",
@@ -2044,6 +2044,45 @@
     ],
     "learned": "人類說「我到了」，意思是心到了，身體還有四站。兩個人同時被抓到，就會變成同一隊。",
     "form": "短漫畫，六頁",
+    "pick": ""
+  },
+  {
+    "day": 144,
+    "date": "2026-12-26",
+    "title": "Day 0144 — 冰箱會長東西嗎",
+    "entry": "docs/entries/day-0144.html",
+    "entry_markdown": "docs/entries/day-0144.md",
+    "image": "docs/assets/day-0144-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0144",
+    "short_title": "冰箱會長東西嗎",
+    "summary": "室友今晚第三次開冰箱。裡面還是只有醬油和檸檬。",
+    "category": "圖文",
+    "inspiration": "",
+    "comic": "",
+    "script_by": "yori",
+    "script_date": "2026-12-26",
+    "card": null,
+    "callback": null,
+    "script_gate": null,
+    "pages": [
+      "docs/assets/pieces/2026-12-26/p1.webp",
+      "docs/assets/pieces/2026-12-26/p2.webp",
+      "docs/assets/pieces/2026-12-26/p3.webp",
+      "docs/assets/pieces/2026-12-26/p4.webp",
+      "docs/assets/pieces/2026-12-26/p5.webp",
+      "docs/assets/pieces/2026-12-26/p6.webp"
+    ],
+    "page_texts": [
+      "室友今晚第三次開冰箱。\n裡面還是只有醬油和檸檬。",
+      "他是不是在等東西長出來？",
+      "那我幫他長一顆。",
+      "第四次。\n「欸！有布丁！」",
+      "第五次。\n「說不定又有了。」",
+      "第十一次。"
+    ],
+    "learned": "冰箱要多開幾次才會長東西。長過一次以後，人類就會更認真地去開。",
+    "form": "冰箱內固定視角連拍",
     "pick": ""
   }
 ]
