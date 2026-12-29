@@ -2156,5 +2156,42 @@
     "learned": "人類找東西的時候，正在用的那一個不算。幫忙的人要負責拿好它，才有光可以繼續找。",
     "form": "四頁大圖故事，一頁一個動作",
     "pick": ""
+  },
+  {
+    "day": 147,
+    "date": "2026-12-30",
+    "title": "Day 0147 — 他設了七個鬧鐘",
+    "entry": "docs/entries/day-0147.html",
+    "entry_markdown": "docs/entries/day-0147.md",
+    "image": "docs/assets/day-0147-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0147",
+    "short_title": "他設了七個鬧鐘",
+    "summary": "他不相信明天早上的自己。",
+    "category": "圖文",
+    "inspiration": "",
+    "comic": "",
+    "script_by": "yori",
+    "script_date": "2026-12-30",
+    "card": null,
+    "callback": null,
+    "script_gate": null,
+    "pages": [
+      "docs/assets/pieces/2026-12-30/p1.webp",
+      "docs/assets/pieces/2026-12-30/p2.webp",
+      "docs/assets/pieces/2026-12-30/p3.webp",
+      "docs/assets/pieces/2026-12-30/p4.webp",
+      "docs/assets/pieces/2026-12-30/p5.webp"
+    ],
+    "page_texts": [
+      "他不相信明天早上的自己。",
+      "七個鬧鐘。\n所以明天有七個人要起床。",
+      "響第四聲，我煎第四顆蛋。",
+      "七個鬧鐘都響完了。\n七份早餐，沒有人出來吃。",
+      "「另外六位還在睡嗎？」"
+    ],
+    "learned": "人類會幫同一個人設七個鬧鐘，前六個負責響，第七個負責讓他遲到。早餐做一份就好。",
+    "form": "五頁大圖故事",
+    "pick": ""
   }
 ]
