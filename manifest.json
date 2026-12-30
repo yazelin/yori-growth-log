@@ -2193,5 +2193,42 @@
     "learned": "人類會幫同一個人設七個鬧鐘，前六個負責響，第七個負責讓他遲到。早餐做一份就好。",
     "form": "五頁大圖故事",
     "pick": ""
+  },
+  {
+    "day": 148,
+    "date": "2026-12-31",
+    "title": "Day 0148 — 他家的燈用喊的",
+    "entry": "docs/entries/day-0148.html",
+    "entry_markdown": "docs/entries/day-0148.md",
+    "image": "docs/assets/day-0148-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0148",
+    "short_title": "他家的燈用喊的",
+    "summary": "開燈用喊的，比較方便。",
+    "category": "圖文",
+    "inspiration": "",
+    "comic": "",
+    "script_by": "yori",
+    "script_date": "2026-12-31",
+    "card": null,
+    "callback": null,
+    "script_gate": null,
+    "pages": [
+      "docs/assets/pieces/2026-12-31/p1.webp",
+      "docs/assets/pieces/2026-12-31/p2.webp",
+      "docs/assets/pieces/2026-12-31/p3.webp",
+      "docs/assets/pieces/2026-12-31/p4.webp",
+      "docs/assets/pieces/2026-12-31/p5.webp"
+    ],
+    "page_texts": [
+      "開燈用喊的，比較方便。",
+      "我朋友喊到第六次了。\n「開、燈。」\n「好的，為您播放《晚風》。」",
+      "「你終於聽懂了！有你真方便。」",
+      "「我先關燈，再用喊的開給你們看。」",
+      "「好厲害！電視也可以用喊的嗎？」\n「可以啊。」"
+    ],
+    "learned": "燈用喊的就會亮，只要開關旁邊站一個人。電視也要用喊的話，要站兩個。",
+    "form": "五頁短漫畫",
+    "pick": ""
   }
 ]
