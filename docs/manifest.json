@@ -2230,5 +2230,42 @@
     "learned": "燈用喊的就會亮，只要開關旁邊站一個人。電視也要用喊的話，要站兩個。",
     "form": "五頁短漫畫",
     "pick": ""
+  },
+  {
+    "day": 149,
+    "date": "2027-01-01",
+    "title": "Day 0149 — 今天好像沒開",
+    "entry": "docs/entries/day-0149.html",
+    "entry_markdown": "docs/entries/day-0149.md",
+    "image": "docs/assets/day-0149-yori-growth-log.webp",
+    "status": "cloud-auto",
+    "label": "Day 0149",
+    "short_title": "今天好像沒開",
+    "summary": "「今天好像沒開。」",
+    "category": "圖文",
+    "inspiration": "",
+    "comic": "",
+    "script_by": "yori",
+    "script_date": "2027-01-01",
+    "card": null,
+    "callback": null,
+    "script_gate": null,
+    "pages": [
+      "docs/assets/pieces/2027-01-01/p1.webp",
+      "docs/assets/pieces/2027-01-01/p2.webp",
+      "docs/assets/pieces/2027-01-01/p3.webp",
+      "docs/assets/pieces/2027-01-01/p4.webp",
+      "docs/assets/pieces/2027-01-01/p5.webp"
+    ],
+    "page_texts": [
+      "「今天好像沒開。」",
+      "「不用排了，今天沒開。」",
+      "「喔，沒開喔。」",
+      "我不放心，自己也推了三次。\n真的沒開。",
+      "「今天怎麼都沒人？」\n今天沒開"
+    ],
+    "learned": "一家店有沒有開，由第一個推門的人決定。推三次沒動，就算公休。",
+    "form": "五頁大圖故事",
+    "pick": ""
   }
 ]
